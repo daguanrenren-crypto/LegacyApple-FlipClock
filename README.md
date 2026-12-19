@@ -1,10 +1,10 @@
-# LegacyApple-FlipClock v4.2（老苹果设备复活计划）
+# LegacyApple-FlipClock v4.3（老苹果设备复活计划）
 
 ![iPad 4 实拍：复古辉光 + 篝火夜](cover.jpg)
 
 **在线演示（不用下载，点开就能看）：https://daguanrenren-crypto.github.io/LegacyApple-FlipClock/**（iPhone 5C 版：https://daguanrenren-crypto.github.io/LegacyApple-FlipClock/5c.html ）
 
-> v4.2 双模：在线演示版天气直连 Open-Meteo、任务存设备本地，不用开电脑全功能可用；本地版依然优先走 clock_server.py。新增离线白噪音：壁炉火 / 淅沥雨 / 海浪 / 冬夜风。
+> v4.3：双模免后端（天气直连 Open-Meteo、任务存设备本地）+ 真实环境音语音包（壁炉火 / 淅沥雨 / 海浪 / 冬夜风）。
 
 让吃灰的 **iPad 2/3/4、iPad mini 1/2、iPhone 4S/5/5C/5S/6（iOS 9 / iOS 10 等 32 位老设备）** 零越狱、零 App 侧装、永不过期，一键变身：
 - **桌面 3D 机械翻页数字时钟**（支持真 3D 翻页、番茄钟、强制北京时间）
@@ -13,12 +13,11 @@
 
 ## English
 
-Turn a dusty iPad 2/3/4, iPad mini 1/2, or iPhone 4S/5/5C/5S/6 (iOS 9/10, 32-bit) into a desk 3D flip clock, wall weather display, and daily task board. No jailbreak, no sideloading, never expires: just open it in Safari and Add to Home Screen.
+Turn a dusty iPad 2/3/4, iPad mini 1/2, or iPhone 4S/5/5C/5S/6 (iOS 9/10, 32-bit) into a desk 3D flip clock, wall weather display, and daily task board. No jailbreak, no sideloading, never expires.
 
-- Live demo: https://daguanrenren-crypto.github.io/LegacyApple-FlipClock/ (5C version: /5c.html). The demo is fully functional without a computer: weather via Open-Meteo, tasks in localStorage.
-- Offline ambient sound engine (Web Audio, no audio files): fireplace, rain, ocean, winter wind.
-- 10 themes x 10 animated backgrounds; zero-dependency Python 3 server for local mode.
-- Download the zip from Releases, edit your city in config.json, run `python3 clock_server.py`, open your LAN IP:8766 in Safari. LAN only.
+- Live demo: https://daguanrenren-crypto.github.io/LegacyApple-FlipClock/ (5C: /5c.html), fully functional without a computer.
+- Real ambient sound pack: fireplace, rain, ocean, winter wind. 10 themes x 10 backgrounds.
+- Download the zip from Releases for local mode (zero-dependency Python 3 server, LAN only).
 
 ---
 
@@ -78,7 +77,7 @@ python3 clock_server.py
 
 ---
 
-## v4.2 新增：免部署纯网页模式（GitHub Pages 直接用，不用开电脑！）
+## v4.3 新增：免部署纯网页模式（GitHub Pages 直接用，不用开电脑！）
 - 开启 **GitHub Pages** 后，直接访问网页即可获得 **100% 完整功能**：
   - **实时天气**：无本地后端时自动直连免费开源 Open-Meteo 接口；还支持通过网址参数自定义城市，例如：
     `https://<你的用户名>.github.io/<仓库名>/?city=上海&lat=31.23&lon=121.47`
@@ -87,7 +86,7 @@ python3 clock_server.py
 
 ---
 
-## v4.2 新增：零音频文件离线氛围白噪音引擎
+## v4.3 新增：真实环境录音立体声白噪音（MIT 开源采样）
 - 基于 iOS 10 原生 Web Audio API 实时程序合成，**无需下载任何 MP3、断网可无限循环播放**；
 - 底部悬浮条点击 **`音效`** 按钮一键切换 4 种自然白噪音：
   - 🔥 **壁炉火**（低频暖炉轰鸣 + 随机木柴劈啪爆裂声，绝配「篝火夜」）

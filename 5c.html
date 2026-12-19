@@ -1175,157 +1175,40 @@
   applyState(); tick(); loadWeather();
   setInterval(tick, 250); setInterval(loadWeather, 1800000);
   showDockTemp(); drawBg();
-      // === Web Audio Procedural Ambient Sound Engine (iOS 10 webkitAudioContext compatible, 100% offline) ===
+      // === Real Field-Recording MP3 Ambient Sound Engine (iOS 10 HTML5 Audio, MIT moodist sounds) ===
       var soundModes = [
-        { key: "off",   name: "关" },
-        { key: "fire",  name: "壁炉火" },
-        { key: "rain",  name: "淅沥雨" },
-        { key: "ocean", name: "海浪声" },
-        { key: "wind",  name: "冬夜风" }
+        { key: "off",   name: "关",     file: "" },
+        { key: "fire",  name: "壁炉火", file: "sounds/fire.mp3" },
+        { key: "rain",  name: "雨打窗", file: "sounds/rain.mp3" },
+        { key: "ocean", name: "海浪声", file: "sounds/ocean.mp3" },
+        { key: "wind",  name: "林间风", file: "sounds/wind.mp3" }
       ];
       var soundIdx = 0;
-      var audioCtx = null;
-      var activeNodes = [];
-      var crackleTimer = null;
+      var ambientAudio = null;
       var btnSound = byId("btnSound");
 
       function stopAmbientSound() {
-        if (crackleTimer) { clearTimeout(crackleTimer); crackleTimer = null; }
-        for (var i = 0; i < activeNodes.length; i++) {
-          try { if (activeNodes[i].stop) activeNodes[i].stop(); } catch (e) {}
-          try { if (activeNodes[i].disconnect) activeNodes[i].disconnect(); } catch (e) {}
+        if (ambientAudio) {
+          try { ambientAudio.pause(); } catch (e) {}
         }
-        activeNodes = [];
       }
 
-      function createNoiseBuffer(ctx, type) {
-        var sr = ctx.sampleRate || 44100;
-        var len = sr * 3;
-        var buf = ctx.createBuffer(1, len, sr);
-        var out = buf.getChannelData(0);
-        if (type === "brown") {
-          var last = 0;
-          for (var i = 0; i < len; i++) {
-            var w = Math.random() * 2 - 1;
-            out[i] = (last + 0.025 * w) / 1.025;
-            last = out[i];
-            out[i] *= 3.2;
-          }
-        } else {
-          // Pink noise (Paul Kellet-filter)
-          var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
-          for (var j = 0; j < len; j++) {
-            var wh = Math.random() * 2 - 1;
-            b0 = 0.99886*b0 + wh*0.0555179;
-            b1 = 0.99332*b1 + wh*0.0750759;
-            b2 = 0.96900*b2 + wh*0.1538520;
-            b3 = 0.86650*b3 + wh*0.3104856;
-            b4 = 0.55000*b4 + wh*0.5329522;
-            b5 = -0.7616*b5 - wh*0.0168980;
-            out[j] = (b0+b1+b2+b3+b4+b5+b6 + wh*0.5362) * 0.11;
-            b6 = wh * 0.115926;
-          }
-        }
-        return buf;
-      }
-
-      function scheduleCrackle() {
-        if (!audioCtx || soundModes[soundIdx].key !== "fire") return;
-        try {
-          var sr = audioCtx.sampleRate || 44100;
-          var len = Math.floor(sr * (0.012 + Math.random() * 0.025));
-          var buf = audioCtx.createBuffer(1, len, sr);
-          var d = buf.getChannelData(0);
-          for (var i = 0; i < len; i++) {
-            var env = Math.pow(1 - i / len, 2.2);
-            d[i] = (Math.random() * 2 - 1) * env;
-          }
-          var src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          var hp = audioCtx.createBiquadFilter();
-          hp.type = "bandpass";
-          hp.frequency.value = 1800 + Math.random() * 3200;
-          hp.Q.value = 1.4;
-          var g = audioCtx.createGain();
-          g.gain.value = 0.12 + Math.random() * 0.24;
-          src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
-          src.start(0);
-        } catch (e) {}
-        crackleTimer = setTimeout(scheduleCrackle, 140 + Math.random() * 750);
-      }
-
-      function startAmbientSound(modeKey) {
+      function startAmbientSound(idx) {
         stopAmbientSound();
-        if (modeKey === "off") return;
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!audioCtx) audioCtx = new AC();
-        if (audioCtx.state === "suspended" && audioCtx.resume) {
-          try { audioCtx.resume(); } catch (e) {}
+        var item = soundModes[idx];
+        if (!item || !item.file) return;
+        if (!ambientAudio) {
+          ambientAudio = new Audio();
+          ambientAudio.loop = true;
+          ambientAudio.preload = "auto";
         }
-
-        var src = audioCtx.createBufferSource();
-        src.loop = true;
-
-        if (modeKey === "fire") {
-          src.buffer = createNoiseBuffer(audioCtx, "brown");
-          var lp = audioCtx.createBiquadFilter();
-          lp.type = "lowpass";
-          lp.frequency.value = 260;
-          var gain = audioCtx.createGain();
-          gain.gain.value = 0.55;
-          src.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
-          src.start(0);
-          activeNodes.push(src, lp, gain);
-          scheduleCrackle();
-        } else if (modeKey === "rain") {
-          src.buffer = createNoiseBuffer(audioCtx, "pink");
-          var bp = audioCtx.createBiquadFilter();
-          bp.type = "lowpass";
-          bp.frequency.value = 2200;
-          var gainR = audioCtx.createGain();
-          gainR.gain.value = 0.34;
-          src.connect(bp); bp.connect(gainR); gainR.connect(audioCtx.destination);
-          src.start(0);
-          activeNodes.push(src, bp, gainR);
-        } else if (modeKey === "ocean") {
-          src.buffer = createNoiseBuffer(audioCtx, "pink");
-          var lpO = audioCtx.createBiquadFilter();
-          lpO.type = "lowpass";
-          lpO.frequency.value = 420;
-          var gainO = audioCtx.createGain();
-          gainO.gain.value = 0.26;
-          var lfo = audioCtx.createOscillator();
-          lfo.type = "sine";
-          lfo.frequency.value = 0.13; // ~7.7s wave cycle
-          var lfoGain = audioCtx.createGain();
-          lfoGain.gain.value = 0.18;
-          lfo.connect(lfoGain);
-          lfoGain.connect(gainO.gain);
-          src.connect(lpO); lpO.connect(gainO); gainO.connect(audioCtx.destination);
-          src.start(0);
-          lfo.start(0);
-          activeNodes.push(src, lpO, gainO, lfo, lfoGain);
-        } else if (modeKey === "wind") {
-          src.buffer = createNoiseBuffer(audioCtx, "pink");
-          var bpW = audioCtx.createBiquadFilter();
-          bpW.type = "bandpass";
-          bpW.frequency.value = 340;
-          bpW.Q.value = 2.8;
-          var gainW = audioCtx.createGain();
-          gainW.gain.value = 0.35;
-          var lfoW = audioCtx.createOscillator();
-          lfoW.type = "sine";
-          lfoW.frequency.value = 0.11;
-          var lfoWG = audioCtx.createGain();
-          lfoWG.gain.value = 160;
-          lfoW.connect(lfoWG);
-          lfoWG.connect(bpW.frequency);
-          src.connect(bpW); bpW.connect(gainW); gainW.connect(audioCtx.destination);
-          src.start(0);
-          lfoW.start(0);
-          activeNodes.push(src, bpW, gainW, lfoW, lfoWG);
-        }
+        try {
+          ambientAudio.src = item.file;
+          ambientAudio.volume = 0.85;
+          ambientAudio.load();
+          var p = ambientAudio.play();
+          if (p && p["catch"]) { p["catch"](function () {}); }
+        } catch (e) {}
       }
 
       if (btnSound) {
@@ -1334,13 +1217,12 @@
           soundIdx = (soundIdx + 1) % soundModes.length;
           btnSound.innerHTML = "音效: " + soundModes[soundIdx].name;
           btnSound.className = (soundIdx === 0) ? "btn" : "btn active";
-          startAmbientSound(soundModes[soundIdx].key);
+          startAmbientSound(soundIdx);
           showDockTemp();
         };
       }
 
-    
-})();
+    })();
 </script>
 </body>
 </html>

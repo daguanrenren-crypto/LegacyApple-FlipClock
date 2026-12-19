@@ -77,7 +77,7 @@
    - Flex 布局同时写 `-webkit-flex` 和 `flex`，**不要依赖 `gap`、`aspect-ratio`、`backdrop-filter`**；
    - 主题卡片渐变必须同时写纯色兜底 + `-webkit-linear-gradient` + 标准 `linear-gradient`。
 6. **每次修改 `index.html` 或 `5c.html` 后，必须递增 `clock.appcache` 版本号**：
-   - 例如 `# v4.2.0-final` → `# v4.2.1`，并提醒用户在老设备 Safari 里**连续刷新两次**（第一次后台拉取新缓存，第二次生效）。若新增后端 API，必须加入 `clock.appcache` 的 `NETWORK:` 段。
+   - 例如 `# v4.3.0-final` → `# v4.3.1`，并提醒用户在老设备 Safari 里**连续刷新两次**（第一次后台拉取新缓存，第二次生效）。若新增后端 API，必须加入 `clock.appcache` 的 `NETWORK:` 段。
 7. **老设备性能红线**：
    - iPad 4 / iPhone 5C 为 2012–2013 年 32 位双核芯片，Canvas 动画请控制在 `20~25fps`（`setTimeout(..., 40~45)`）、粒子数 ≤ 50，避免高耗电与发热卡顿。
 
@@ -91,7 +91,7 @@
 
 ---
 
-## 6. v4.2 双模自动兜底机制说明
+## 6. v4.3 双模自动兜底机制说明
 - 前端检测当前若托管在 `github.io` / `file://`，或 `/api/weather`、`/api/tasks` 超时（3.5s）/ 返回非 200：
   - **天气**：自动降级通过 `XMLHttpRequest` 直连 Open-Meteo（支持 `?city=...&lat=...&lon=...` URL 参数覆盖默认城市）；
   - **任务看板**：自动降级读写 `localStorage["flip_local_tasks"]`，看板标题栏内置 `+ 新增` 按钮。
@@ -99,5 +99,5 @@
 
 ---
 
-## 7. v4.2 离线白噪音引擎说明
+## 7. v4.3 离线白噪音引擎说明
 - 内置纯 ES5 Web Audio 合成引擎（`window.AudioContext || window.webkitAudioContext`），通过用户点击 `btnSound` 解锁音频上下文，零外部音频资源依赖。
