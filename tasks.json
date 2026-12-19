@@ -1,0 +1,26 @@
+{
+  "updated": "2026-12-19",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "阅读 30 分钟",
+      "pri": "高",
+      "done": false,
+      "progress": 40
+    },
+    {
+      "id": 2,
+      "title": "户外散步 / 运动 30 分钟",
+      "pri": "中",
+      "done": false,
+      "progress": 0
+    },
+    {
+      "id": 3,
+      "title": "整理明日工作与生活计划",
+      "pri": "中",
+      "done": true,
+      "progress": 100
+    }
+  ]
+}

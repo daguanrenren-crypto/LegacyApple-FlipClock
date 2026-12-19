@@ -1,0 +1,8 @@
+{
+  "port": 8766,
+  "city": "北京",
+  "latitude": 39.9042,
+  "longitude": 116.4074,
+  "timezone": "Asia/Shanghai",
+  "cache_ttl_seconds": 1200
+}

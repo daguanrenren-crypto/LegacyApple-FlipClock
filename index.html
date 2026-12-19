@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="zh-CN" manifest="clock.appcache">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="翻页时钟">
+  <title>炫酷 3D 翻页时钟</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050507;
+      font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      -webkit-transition: background 0.5s ease;
+      transition: background 0.5s ease;
+    }
+
+    /* Background Canvas for subtle ambient stars / glow */
+    #bgCanvas {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Theme backgrounds (Apple-inspired + Classics) */
+    body.theme-rainbow {
+      background: #07070c;
+    }
+
+    body.theme-midnight {
+      background: #070b14;
+    }
+
+    body.theme-starlight {
+      background: #0c0b09;
+    }
+
+    body.theme-purple {
+      background: #0d0816;
+    }
+
+    body.theme-cyber {
+      background: #050814;
+    }
+
+    body.theme-nixie {
+      background: #0d0704;
+    }
+
+    body.theme-matrix {
+      background: #020a04;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      padding: 64px 3vw 2vw;
+    }
+
+    /* Top weather + status bar (Enlarged for easy viewing from desk) */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-align-items: center;
+      align-items: center;
+      pointer-events: none;
+      padding: 0 16px;
+    }
+
+    .weather-pill {
+      padding: 10px 26px;
+      margin: 4px 8px;
+      border-radius: 30px;
+      font-size: 28px;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f2f5fa;
+      display: none;
+    }
+
+    .status-pill {
+      padding: 8px 18px;
+      margin: 4px 8px;
+      border-radius: 24px;
+      font-size: 16px;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    body.theme-rainbow .weather-pill {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(28, 28, 38, 0.72);
+    }
+
+    body.theme-midnight .weather-pill,
+    body.theme-midnight .status-pill {
+      color: #dce8ff;
+      border-color: rgba(140, 180, 255, 0.28);
+      background: rgba(20, 35, 68, 0.45);
+    }
+
+    body.theme-starlight .weather-pill,
+    body.theme-starlight .status-pill {
+      color: #f5e6cc;
+      border-color: rgba(235, 205, 155, 0.3);
+      background: rgba(55, 45, 30, 0.45);
+    }
+
+    body.theme-purple .weather-pill,
+    body.theme-purple .status-pill {
+      color: #e6d4ff;
+      border-color: rgba(185, 130, 255, 0.32);
+      background: rgba(55, 28, 95, 0.45);
+    }
+
+    body.theme-nixie .status-pill,
+    body.theme-nixie .weather-pill {
+      color: #ffb86c;
+      border-color: rgba(255, 120, 30, 0.32);
+      background: rgba(255, 90, 0, 0.12);
+    }
+
+    body.theme-cyber .status-pill,
+    body.theme-cyber .weather-pill {
+      color: #7df6ff;
+      border-color: rgba(0, 240, 255, 0.32);
+      background: rgba(0, 200, 255, 0.11);
+    }
+
+    body.theme-matrix .status-pill,
+    body.theme-matrix .weather-pill {
+      color: #5eff8f;
+      border-color: rgba(57, 255, 115, 0.32);
+      background: rgba(0, 255, 80, 0.1);
+    }
+
+    /* Clock layout */
+    .clock-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 980px;
+    }
+
+    /* Colon separator */
+    .colon {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-align-items: center;
+      align-items: center;
+      margin: 0 1.4vw;
+    }
+
+    .colon-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin: 12px 0;
+      background: rgba(255, 255, 255, 0.28);
+      -webkit-transition: opacity 0.25s ease, background 0.4s ease;
+      transition: opacity 0.25s ease, background 0.4s ease;
+    }
+
+    .colon.dim .colon-dot {
+      opacity: 0.22;
+    }
+
+    body.theme-rainbow #colon1 .colon-dot {
+      background: #ffcc00;
+      box-shadow: 0 0 12px rgba(255, 204, 0, 0.75);
+    }
+
+    body.theme-rainbow #colon2 .colon-dot {
+      background: #34c759;
+      box-shadow: 0 0 12px rgba(52, 199, 89, 0.75);
+    }
+
+    body.theme-midnight .colon-dot {
+      background: #5e9cff;
+      box-shadow: 0 0 12px rgba(94, 156, 255, 0.75);
+    }
+
+    body.theme-starlight .colon-dot {
+      background: #e8cfa0;
+      box-shadow: 0 0 12px rgba(232, 207, 160, 0.75);
+    }
+
+    body.theme-purple .colon-dot {
+      background: #bf7aff;
+      box-shadow: 0 0 12px rgba(191, 122, 255, 0.75);
+    }
+
+    body.theme-nixie .colon-dot {
+      background: #ff8c24;
+      box-shadow: 0 0 14px rgba(255, 120, 20, 0.8);
+    }
+
+    body.theme-cyber .colon-dot {
+      background: #00f0ff;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.85);
+    }
+
+    body.theme-matrix .colon-dot {
+      background: #39ff73;
+      box-shadow: 0 0 14px rgba(57, 255, 115, 0.8);
+    }
+
+    /* 3D Flip Card Unit */
+    .flip-unit {
+      position: relative;
+      width: 26vw;
+      height: 28vw;
+      max-width: 270px;
+      max-height: 290px;
+      -webkit-perspective: 900px;
+      perspective: 900px;
+      border-radius: 22px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Big 2-card mode (when seconds hidden) */
+    body.hide-sec .flip-unit {
+      width: 38vw;
+      height: 40vw;
+      max-width: 380px;
+      max-height: 400px;
+    }
+
+    body.hide-sec #unitS,
+    body.hide-sec #colon2 {
+      display: none;
+    }
+
+    /* Mechanical side hinges */
+    .hinge-l,
+    .hinge-r {
+      position: absolute;
+      top: 50%;
+      width: 8px;
+      height: 26px;
+      margin-top: -13px;
+      border-radius: 3px;
+      background: -webkit-linear-gradient(top, #444, #1b1b1b, #444);
+      background: linear-gradient(to bottom, #444, #1b1b1b, #444);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      z-index: 20;
+    }
+
+    .hinge-l {
+      left: -3px;
+    }
+
+    .hinge-r {
+      right: -3px;
+    }
+
+    /* Center split line */
+    .split-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 4px;
+      margin-top: -2px;
+      background: #000;
+      z-index: 15;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Card halves */
+    .half {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 50%;
+      overflow: hidden;
+      background: #15171c;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .half-top {
+      top: 0;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      background: -webkit-linear-gradient(top, #1e2128, #14161b);
+      background: linear-gradient(to bottom, #1e2128, #14161b);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .half-bottom {
+      bottom: 0;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      background: -webkit-linear-gradient(top, #121419, #191c22);
+      background: linear-gradient(to bottom, #121419, #191c22);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Theme card surfaces (Apple-inspired + Classics; both -webkit- and standard linear-gradient) */
+    /* Apple Rainbow: Hour=Warm Coral/Amber, Min=Emerald/Teal, Sec=Violet/Blue */
+    body.theme-rainbow #unitH .half-top {
+      background: #2b1614;
+      background: -webkit-linear-gradient(top, #381b18, #241210);
+      background: linear-gradient(to bottom, #381b18, #241210);
+      border-top-color: rgba(255, 120, 90, 0.45);
+    }
+
+    body.theme-rainbow #unitH .half-bottom {
+      background: #241210;
+      background: -webkit-linear-gradient(top, #1e0f0d, #2d1613);
+      background: linear-gradient(to bottom, #1e0f0d, #2d1613);
+      border-bottom-color: rgba(255, 180, 60, 0.35);
+    }
+
+    body.theme-rainbow #unitH .num {
+      color: #ff9f5a;
+      text-shadow: 0 0 14px rgba(255, 130, 70, 0.55);
+    }
+
+    body.theme-rainbow #unitM .half-top {
+      background: #10261e;
+      background: -webkit-linear-gradient(top, #153328, #0d2019);
+      background: linear-gradient(to bottom, #153328, #0d2019);
+      border-top-color: rgba(70, 230, 150, 0.42);
+    }
+
+    body.theme-rainbow #unitM .half-bottom {
+      background: #0d2019;
+      background: -webkit-linear-gradient(top, #0a1914, #122b22);
+      background: linear-gradient(to bottom, #0a1914, #122b22);
+      border-bottom-color: rgba(50, 210, 220, 0.35);
+    }
+
+    body.theme-rainbow #unitM .num {
+      color: #5ee69f;
+      text-shadow: 0 0 14px rgba(60, 220, 140, 0.55);
+    }
+
+    body.theme-rainbow #unitS .half-top {
+      background: #1a1633;
+      background: -webkit-linear-gradient(top, #231d45, #15122b);
+      background: linear-gradient(to bottom, #231d45, #15122b);
+      border-top-color: rgba(165, 130, 255, 0.45);
+    }
+
+    body.theme-rainbow #unitS .half-bottom {
+      background: #15122b;
+      background: -webkit-linear-gradient(top, #110e24, #1e183b);
+      background: linear-gradient(to bottom, #110e24, #1e183b);
+      border-bottom-color: rgba(235, 100, 190, 0.35);
+    }
+
+    body.theme-rainbow #unitS .num {
+      color: #b89aff;
+      text-shadow: 0 0 14px rgba(170, 120, 255, 0.55);
+    }
+
+    /* Apple Midnight */
+    body.theme-midnight .half-top {
+      background: #131c31;
+      background: -webkit-linear-gradient(top, #1a2540, #10182b);
+      background: linear-gradient(to bottom, #1a2540, #10182b);
+      border-top-color: rgba(150, 190, 255, 0.25);
+    }
+
+    body.theme-midnight .half-bottom {
+      background: #0e1526;
+      background: -webkit-linear-gradient(top, #0d1322, #152038);
+      background: linear-gradient(to bottom, #0d1322, #152038);
+      border-bottom-color: rgba(120, 165, 255, 0.16);
+    }
+
+    body.theme-midnight .num {
+      color: #e8f0ff;
+      text-shadow: 0 0 10px rgba(120, 175, 255, 0.45);
+    }
+
+    /* Apple Starlight Titanium */
+    body.theme-starlight .half-top {
+      background: #211e1a;
+      background: -webkit-linear-gradient(top, #2b2722, #1b1815);
+      background: linear-gradient(to bottom, #2b2722, #1b1815);
+      border-top-color: rgba(240, 215, 170, 0.28);
+    }
+
+    body.theme-starlight .half-bottom {
+      background: #181613;
+      background: -webkit-linear-gradient(top, #161411, #24201b);
+      background: linear-gradient(to bottom, #161411, #24201b);
+      border-bottom-color: rgba(220, 190, 140, 0.18);
+    }
+
+    body.theme-starlight .num {
+      color: #f4e6ce;
+      text-shadow: 0 0 10px rgba(235, 200, 140, 0.4);
+    }
+
+    /* Apple Deep Purple */
+    body.theme-purple .half-top {
+      background: #1e1430;
+      background: -webkit-linear-gradient(top, #281b40, #191029);
+      background: linear-gradient(to bottom, #281b40, #191029);
+      border-top-color: rgba(195, 145, 255, 0.32);
+    }
+
+    body.theme-purple .half-bottom {
+      background: #160e24;
+      background: -webkit-linear-gradient(top, #140c21, #221636);
+      background: linear-gradient(to bottom, #140c21, #221636);
+      border-bottom-color: rgba(175, 120, 255, 0.22);
+    }
+
+    body.theme-purple .num {
+      color: #ead8ff;
+      text-shadow: 0 0 12px rgba(185, 120, 255, 0.55);
+    }
+
+    body.theme-nixie .half-top {
+      background: #1f1009;
+      background: -webkit-linear-gradient(top, #26140c, #180c07);
+      background: linear-gradient(to bottom, #26140c, #180c07);
+      border-top-color: rgba(255, 140, 50, 0.22);
+    }
+
+    body.theme-nixie .half-bottom {
+      background: #1a0d07;
+      background: -webkit-linear-gradient(top, #140905, #211008);
+      background: linear-gradient(to bottom, #140905, #211008);
+      border-bottom-color: rgba(255, 110, 30, 0.14);
+    }
+
+    body.theme-nixie .flip-unit {
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 28px rgba(255, 100, 15, 0.16);
+    }
+
+    body.theme-cyber .half-top {
+      background: #0d152d;
+      background: -webkit-linear-gradient(top, #101936, #0a1024);
+      background: linear-gradient(to bottom, #101936, #0a1024);
+      border-top-color: rgba(0, 240, 255, 0.3);
+    }
+
+    body.theme-cyber .half-bottom {
+      background: #0b1126;
+      background: -webkit-linear-gradient(top, #080d1e, #0f1834);
+      background: linear-gradient(to bottom, #080d1e, #0f1834);
+      border-bottom-color: rgba(0, 210, 255, 0.22);
+    }
+
+    body.theme-cyber .flip-unit {
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 26px rgba(0, 220, 255, 0.14);
+    }
+
+    body.theme-matrix .half-top {
+      background: #06160a;
+      background: -webkit-linear-gradient(top, #081c0d, #041108);
+      background: linear-gradient(to bottom, #081c0d, #041108);
+      border-top-color: rgba(57, 255, 115, 0.28);
+    }
+
+    body.theme-matrix .half-bottom {
+      background: #051309;
+      background: -webkit-linear-gradient(top, #030e06, #07190c);
+      background: linear-gradient(to bottom, #030e06, #07190c);
+      border-bottom-color: rgba(57, 255, 115, 0.16);
+    }
+
+    body.theme-matrix .flip-unit {
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 24px rgba(57, 255, 115, 0.12);
+    }
+
+    /* Digit inside half */
+    .num {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 200%;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      font-size: 18.5vw;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #e4e7ec;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.hide-sec .num {
+      font-size: 26vw;
+    }
+
+    @media (min-width: 1000px) {
+      .num {
+        font-size: 185px;
+      }
+
+      body.hide-sec .num {
+        font-size: 255px;
+      }
+    }
+
+    .half-top .num {
+      top: 0;
+    }
+
+    .half-bottom .num {
+      top: -100%;
+    }
+
+    /* Theme digit glow & font (single clean hue per theme, no dual-color seam bleed) */
+    body.theme-nixie .num {
+      color: #ff9f43;
+      text-shadow: 0 0 12px rgba(255, 120, 20, 0.65);
+    }
+
+    body.theme-cyber .num {
+      color: #e6fcff;
+      text-shadow: 0 0 12px rgba(0, 225, 255, 0.7);
+    }
+
+    body.theme-matrix .num {
+      font-family: "Menlo", "Courier New", monospace;
+      color: #4bff84;
+      text-shadow: 0 0 12px rgba(57, 255, 115, 0.65);
+    }
+
+    /* Animated flipping leaves (no CSS filter to avoid iOS 10 WebKit 3D color-shift bug) */
+    .flip-top {
+      z-index: 10;
+      -webkit-transform-origin: 50% 100%;
+      transform-origin: 50% 100%;
+      -webkit-transform: rotateX(0deg);
+      transform: rotateX(0deg);
+    }
+
+    .flip-bottom {
+      z-index: 11;
+      -webkit-transform-origin: 50% 0%;
+      transform-origin: 50% 0%;
+      -webkit-transform: rotateX(90deg);
+      transform: rotateX(90deg);
+    }
+
+    .flip-unit.flipping .flip-top {
+      -webkit-animation: flipTopDown 0.24s ease-in forwards;
+      animation: flipTopDown 0.24s ease-in forwards;
+    }
+
+    .flip-unit.flipping .flip-bottom {
+      -webkit-animation: flipBottomDown 0.26s ease-out 0.22s forwards;
+      animation: flipBottomDown 0.26s ease-out 0.22s forwards;
+    }
+
+    @-webkit-keyframes flipTopDown {
+      0% {
+        -webkit-transform: rotateX(0deg);
+      }
+
+      100% {
+        -webkit-transform: rotateX(-90deg);
+      }
+    }
+
+    @keyframes flipTopDown {
+      0% {
+        transform: rotateX(0deg);
+      }
+
+      100% {
+        transform: rotateX(-90deg);
+      }
+    }
+
+    @-webkit-keyframes flipBottomDown {
+      0% {
+        -webkit-transform: rotateX(90deg);
+      }
+
+      100% {
+        -webkit-transform: rotateX(0deg);
+      }
+    }
+
+    @keyframes flipBottomDown {
+      0% {
+        transform: rotateX(90deg);
+      }
+
+      100% {
+        transform: rotateX(0deg);
+      }
+    }
+
+    /* AM/PM badge inside Hour card */
+    .ampm-tag {
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      z-index: 18;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.45);
+      display: none;
+    }
+
+    /* Progress bar under clock (minute progress / pomodoro progress) */
+    .progress-wrap {
+      width: 76vw;
+      max-width: 760px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      margin-top: 30px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      background: #8c96a8;
+      -webkit-transition: width 0.4s linear, background 0.4s ease;
+      transition: width 0.4s linear, background 0.4s ease;
+    }
+
+    body.theme-rainbow .progress-fill {
+      background: #ff9f0a;
+      background: -webkit-linear-gradient(left, #ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de);
+      background: linear-gradient(to right, #ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de);
+      box-shadow: 0 0 14px rgba(255, 200, 80, 0.5);
+    }
+
+    body.theme-midnight .progress-fill {
+      background: #5e9cff;
+      box-shadow: 0 0 12px rgba(94, 156, 255, 0.7);
+    }
+
+    body.theme-starlight .progress-fill {
+      background: #e8cfa0;
+      box-shadow: 0 0 12px rgba(232, 207, 160, 0.65);
+    }
+
+    body.theme-purple .progress-fill {
+      background: #bf7aff;
+      box-shadow: 0 0 12px rgba(191, 122, 255, 0.75);
+    }
+
+    body.theme-nixie .progress-fill {
+      background: #ff8c24;
+      background: -webkit-linear-gradient(left, #ff6b00, #ffb347);
+      background: linear-gradient(to right, #ff6b00, #ffb347);
+      box-shadow: 0 0 12px rgba(255, 120, 20, 0.8);
+    }
+
+    body.theme-cyber .progress-fill {
+      background: #00e5ff;
+      background: -webkit-linear-gradient(left, #00f0ff, #4da6ff);
+      background: linear-gradient(to right, #00f0ff, #4da6ff);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.8);
+    }
+
+    body.theme-matrix .progress-fill {
+      background: #39ff73;
+      box-shadow: 0 0 12px rgba(57, 255, 115, 0.8);
+    }
+
+    /* Date & Weekday line (Enlarged) */
+    .date-line {
+      margin-top: 26px;
+      font-size: 42px;
+      letter-spacing: 4px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+      text-align: center;
+    }
+
+    body.theme-rainbow .date-line {
+      color: #f7f8fc;
+      text-shadow: 0 0 14px rgba(255, 255, 255, 0.25);
+    }
+
+    body.theme-midnight .date-line {
+      color: #d8e6ff;
+      text-shadow: 0 0 14px rgba(94, 156, 255, 0.35);
+    }
+
+    body.theme-starlight .date-line {
+      color: #f4e6ce;
+      text-shadow: 0 0 14px rgba(232, 207, 160, 0.3);
+    }
+
+    body.theme-purple .date-line {
+      color: #e6d0ff;
+      text-shadow: 0 0 14px rgba(191, 122, 255, 0.4);
+    }
+
+    body.theme-nixie .date-line {
+      color: rgba(255, 190, 115, 0.92);
+      text-shadow: 0 0 14px rgba(255, 110, 20, 0.35);
+    }
+
+    body.theme-cyber .date-line {
+      color: rgba(165, 240, 255, 0.92);
+      text-shadow: 0 0 14px rgba(0, 220, 255, 0.35);
+    }
+
+    body.theme-matrix .date-line {
+      color: rgba(95, 255, 145, 0.92);
+      text-shadow: 0 0 14px rgba(57, 255, 115, 0.35);
+    }
+
+    /* Floating Control Dock (auto-hides after 5s, tap anywhere to toggle) */
+    .dock {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      -webkit-transform: translateX(-50%);
+      transform: translateX(-50%);
+      z-index: 30;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 28px;
+      background: rgba(20, 22, 28, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      -webkit-transition: opacity 0.35s ease, -webkit-transform 0.35s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .dock.hidden {
+      opacity: 0;
+      pointer-events: none;
+      -webkit-transform: translateX(-50%) translateY(18px);
+      transform: translateX(-50%) translateY(18px);
+    }
+
+    .btn {
+      border: 0;
+      outline: 0;
+      margin: 0 4px;
+      padding: 8px 14px;
+      border-radius: 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #d8dce4;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn.active {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.15);
+      margin: 0 6px;
+    }
+
+    /* Portrait optimization */
+    @media (orientation: portrait) {
+      .flip-unit {
+        width: 28vw;
+        height: 32vw;
+      }
+
+      .num {
+        font-size: 20vw;
+      }
+
+      .colon {
+        margin: 0 1vw;
+      }
+
+      .colon-dot {
+        width: 8px;
+        height: 8px;
+        margin: 8px 0;
+      }
+
+      .dock {
+        max-width: 94vw;
+        overflow-x: auto;
+      }
+    }
+
+    .task-board {
+      display: none;
+      width: 92%;
+      max-width: 900px;
+      margin: 14px auto 0;
+      text-align: left
+    }
+
+    body.board-on .task-board {
+      display: block
+    }
+
+    body.board-on .stage {
+      -webkit-transform: scale(.55);
+      transform: scale(.55);
+      margin-top: -130px;
+      margin-bottom: -120px
+    }
+
+    body.board-on {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch
+    }
+
+    .task-board {
+      max-height: 46vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch
+    }
+
+    .task-head {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: #e4e7ec
+    }
+
+    .task-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 14px 18px;
+      margin: 10px 0;
+      border-radius: 14px;
+      background: rgba(24, 27, 34, .92);
+      border: 1px solid rgba(255, 255, 255, .10);
+      color: #f0f2f5;
+      font-size: 27px;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    .task-check {
+      width: 30px;
+      height: 30px;
+      border: 3px solid currentColor;
+      border-radius: 8px;
+      margin-right: 14px;
+      text-align: center;
+      line-height: 30px;
+      font-size: 22px;
+      -webkit-flex: none;
+      flex: none
+    }
+
+    .task-title {
+      -webkit-flex: 1;
+      flex: 1
+    }
+
+    .task-done .task-title {
+      text-decoration: line-through;
+      opacity: .45
+    }
+
+    .task-pri {
+      font-size: 18px;
+      opacity: .8;
+      margin-left: 10px
+    }
+
+    .task-bar {
+      height: 6px;
+      background: rgba(255, 255, 255, .15);
+      border-radius: 3px;
+      margin-top: 8px
+    }
+
+    .task-fill {
+      height: 6px;
+      border-radius: 3px;
+      background: #9aa4b4
+    }
+
+    body.theme-rainbow .task-head {
+      color: #ffffff
+    }
+
+    body.theme-rainbow .task-row {
+      background: rgba(24, 26, 38, .92);
+      border-color: rgba(255, 255, 255, .18);
+      color: #ffffff
+    }
+
+    body.theme-rainbow .task-fill {
+      background: -webkit-linear-gradient(left, #ff3b30, #ff9500, #34c759, #007aff, #af52de);
+      background: linear-gradient(to right, #ff3b30, #ff9500, #34c759, #007aff, #af52de)
+    }
+
+    body.theme-midnight .task-head {
+      color: #d8e6ff
+    }
+
+    body.theme-midnight .task-row {
+      background: rgba(16, 26, 48, .92);
+      border-color: rgba(120, 170, 255, .24);
+      color: #eef4ff
+    }
+
+    body.theme-midnight .task-fill {
+      background: #5e9cff
+    }
+
+    body.theme-starlight .task-head {
+      color: #f4e6ce
+    }
+
+    body.theme-starlight .task-row {
+      background: rgba(34, 30, 24, .92);
+      border-color: rgba(235, 205, 155, .26);
+      color: #faf2e4
+    }
+
+    body.theme-starlight .task-fill {
+      background: #e8cfa0
+    }
+
+    body.theme-purple .task-head {
+      color: #e6d0ff
+    }
+
+    body.theme-purple .task-row {
+      background: rgba(32, 18, 52, .92);
+      border-color: rgba(191, 122, 255, .26);
+      color: #f5ebff
+    }
+
+    body.theme-purple .task-fill {
+      background: #bf7aff
+    }
+
+    body.theme-cyber .task-head {
+      color: #a5f0ff
+    }
+
+    body.theme-cyber .task-row {
+      background: rgba(14, 22, 48, .92);
+      border-color: rgba(0, 240, 255, .22)
+    }
+
+    body.theme-cyber .task-fill {
+      background: #00e5ff
+    }
+
+    body.theme-nixie .task-head {
+      color: #ffb96e
+    }
+
+    body.theme-nixie .task-row {
+      background: rgba(36, 18, 10, .92);
+      border-color: rgba(255, 140, 50, .24);
+      color: #ffe4c4
+    }
+
+    body.theme-nixie .task-fill {
+      background: #ff9436
+    }
+
+    body.theme-matrix .task-head {
+      color: #5fff91
+    }
+
+    body.theme-matrix .task-row {
+      background: rgba(7, 26, 12, .92);
+      border-color: rgba(57, 255, 115, .22);
+      color: #d8ffe4
+    }
+
+    body.theme-matrix .task-fill {
+      background: #39ff73
+    }
+  
+    /* Apple Watch Fitness Move Pink (活动玫粉) */
+    body.theme-watchpink { background: #14030b; }
+    body.theme-watchpink .weather-pill,
+    body.theme-watchpink .status-pill {
+      color: #ff6ba3;
+      border-color: rgba(255, 45, 117, 0.42);
+      background: rgba(70, 10, 36, 0.55);
+    }
+    body.theme-watchpink .colon-dot {
+      background: #ff2d75;
+      box-shadow: 0 0 14px rgba(255, 45, 117, 0.85);
+    }
+    body.theme-watchpink .half-top {
+      background: #2f091b;
+      background: -webkit-linear-gradient(top, #3d0c23, #240614);
+      background: linear-gradient(to bottom, #3d0c23, #240614);
+      border-top-color: rgba(255, 45, 117, 0.48);
+    }
+    body.theme-watchpink .half-bottom {
+      background: #220613;
+      background: -webkit-linear-gradient(top, #1c0510, #330a1d);
+      background: linear-gradient(to bottom, #1c0510, #330a1d);
+      border-bottom-color: rgba(255, 45, 117, 0.32);
+    }
+    body.theme-watchpink .flip-unit {
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 28px rgba(255, 45, 117, 0.24);
+    }
+    body.theme-watchpink .num {
+      color: #ff4789;
+      text-shadow: 0 0 14px rgba(255, 45, 117, 0.72);
+    }
+    body.theme-watchpink .progress-fill {
+      background: #ff2d75;
+      background: -webkit-linear-gradient(left, #fa114f, #ff5c97);
+      background: linear-gradient(to right, #fa114f, #ff5c97);
+      box-shadow: 0 0 14px rgba(255, 45, 117, 0.85);
+    }
+    body.theme-watchpink .date-line {
+      color: #ff77aa;
+      text-shadow: 0 0 14px rgba(255, 45, 117, 0.45);
+    }
+    body.theme-watchpink .task-head { color: #ff6ba3; }
+    body.theme-watchpink .task-row {
+      background: rgba(46, 9, 26, 0.92);
+      border-color: rgba(255, 45, 117, 0.35);
+      color: #ffe4ef;
+    }
+    body.theme-watchpink .task-fill { background: #ff2d75; }
+
+  
+    a, a:link, a:visited, a[href^="tel"] {
+      color: inherit !important;
+      text-decoration: none !important;
+      pointer-events: none;
+    }
+
+  
+    
+    /* True solid 6-digit Apple Rainbow (100% reliable on iOS 10 WebKit, never transparent!) */
+    body.theme-rainbow #unitH .half-top,
+    body.theme-rainbow #unitM .half-top,
+    body.theme-rainbow #unitS .half-top {
+      background: #171822;
+      background: -webkit-linear-gradient(top, #202232, #13141d);
+      background: linear-gradient(to bottom, #202232, #13141d);
+      border-top-color: rgba(255, 255, 255, 0.22);
+    }
+    body.theme-rainbow #unitH .half-bottom,
+    body.theme-rainbow #unitM .half-bottom,
+    body.theme-rainbow #unitS .half-bottom {
+      background: #12131c;
+      background: -webkit-linear-gradient(top, #101119, #1b1d2b);
+      background: linear-gradient(to bottom, #101119, #1b1d2b);
+      border-bottom-color: rgba(255, 255, 255, 0.14);
+    }
+    body.theme-rainbow #unitH .num,
+    body.theme-rainbow #unitM .num,
+    body.theme-rainbow #unitS .num {
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: initial !important;
+      color: #ffffff;
+      text-shadow: none;
+    }
+    body.theme-rainbow #unitH .d0 { color: #ff453a; text-shadow: 0 0 12px rgba(255, 69, 58, 0.55); }
+    body.theme-rainbow #unitH .d1 { color: #ff9f0a; text-shadow: 0 0 12px rgba(255, 159, 10, 0.55); }
+    body.theme-rainbow #unitM .d0 { color: #ffd60a; text-shadow: 0 0 12px rgba(255, 214, 10, 0.55); }
+    body.theme-rainbow #unitM .d1 { color: #32d74b; text-shadow: 0 0 12px rgba(50, 215, 75, 0.55); }
+    body.theme-rainbow #unitS .d0 { color: #32d2ff; text-shadow: 0 0 12px rgba(50, 210, 255, 0.55); }
+    body.theme-rainbow #unitS .d1 { color: #bf5af2; text-shadow: 0 0 12px rgba(191, 90, 242, 0.55); }
+
+  
+    /* Full-theme Apple Rainbow (Cards, Weather, Date, Board all rainbow-styled) */
+    body.theme-rainbow {
+      background: #090612;
+      background: -webkit-radial-gradient(circle at 20% 20%, #240c1e 0%, #090c1a 55%, #07070c 100%);
+      background: radial-gradient(circle at 20% 20%, #240c1e 0%, #090c1a 55%, #07070c 100%);
+    }
+    body.theme-rainbow .weather-pill,
+    body.theme-rainbow .weather-hero {
+      background: rgba(24, 18, 38, 0.72);
+      border: 2px solid #ff9f0a;
+      box-shadow: 0 0 18px rgba(255, 149, 0, 0.35), inset 0 0 12px rgba(191, 90, 242, 0.25);
+      color: #ffe57f;
+    }
+    body.theme-rainbow .status-pill {
+      background: rgba(24, 18, 38, 0.68);
+      border-color: rgba(50, 210, 255, 0.55);
+      color: #6ce5ff;
+    }
+    body.theme-rainbow #unitH {
+      box-shadow: 0 18px 42px rgba(0,0,0,0.85), 0 0 26px rgba(255, 90, 50, 0.32);
+    }
+    body.theme-rainbow #unitH .half-top {
+      background: #2c1014;
+      background: -webkit-linear-gradient(top, #3b151a, #210c10);
+      background: linear-gradient(to bottom, #3b151a, #210c10);
+      border-top: 2px solid rgba(255, 85, 70, 0.65);
+    }
+    body.theme-rainbow #unitH .half-bottom {
+      background: #220d10;
+      border-bottom: 2px solid rgba(255, 160, 20, 0.55);
+    }
+    body.theme-rainbow #unitM {
+      box-shadow: 0 18px 42px rgba(0,0,0,0.85), 0 0 26px rgba(50, 215, 75, 0.28);
+    }
+    body.theme-rainbow #unitM .half-top {
+      background: #102617;
+      background: -webkit-linear-gradient(top, #163620, #0d1f13);
+      background: linear-gradient(to bottom, #163620, #0d1f13);
+      border-top: 2px solid rgba(255, 214, 10, 0.6);
+    }
+    body.theme-rainbow #unitM .half-bottom {
+      background: #0d1f13;
+      border-bottom: 2px solid rgba(50, 215, 75, 0.55);
+    }
+    body.theme-rainbow #unitS {
+      box-shadow: 0 18px 42px rgba(0,0,0,0.85), 0 0 26px rgba(155, 90, 255, 0.32);
+    }
+    body.theme-rainbow #unitS .half-top {
+      background: #131836;
+      background: -webkit-linear-gradient(top, #1b224a, #0f132b);
+      background: linear-gradient(to bottom, #1b224a, #0f132b);
+      border-top: 2px solid rgba(50, 210, 255, 0.65);
+    }
+    body.theme-rainbow #unitS .half-bottom {
+      background: #10132b;
+      border-bottom: 2px solid rgba(191, 90, 242, 0.6);
+    }
+    body.theme-rainbow .date-line,
+    body.theme-rainbow .date-ymd {
+      color: #ffd866;
+      text-shadow: 0 0 14px rgba(255, 160, 40, 0.45);
+    }
+    body.theme-rainbow .date-week {
+      color: #6be5ff;
+      text-shadow: 0 0 14px rgba(50, 210, 255, 0.5);
+    }
+    body.theme-rainbow .task-head { color: #ffd866; }
+    body.theme-rainbow .task-row {
+      background: rgba(24, 18, 42, 0.92);
+      border-left: 5px solid #ff5e57;
+      border-color: rgba(191, 90, 242, 0.38);
+      color: #ffffff;
+    }
+
+  
+    .date-line, .date-ymd, .date-week {
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92), 0 0 22px rgba(0, 0, 0, 0.78) !important;
+    }
+
+  
+    /* Hermès Orange (爱马仕橙) */
+    body.theme-hermes { background: #140903; }
+    body.theme-hermes .weather-pill,
+    body.theme-hermes .weather-hero,
+    body.theme-hermes .status-pill {
+      color: #ff9c54;
+      border-color: rgba(243, 112, 33, 0.48);
+      background: rgba(62, 24, 6, 0.58);
+    }
+    body.theme-hermes .colon-dot {
+      background: #f37021;
+      box-shadow: 0 0 14px rgba(243, 112, 33, 0.85);
+    }
+    body.theme-hermes .half-top {
+      background: #2e1407;
+      background: -webkit-linear-gradient(top, #3b1a09, #220e05);
+      background: linear-gradient(to bottom, #3b1a09, #220e05);
+      border-top-color: rgba(243, 112, 33, 0.52);
+    }
+    body.theme-hermes .half-bottom {
+      background: #200d04;
+      background: -webkit-linear-gradient(top, #1b0b04, #311507);
+      background: linear-gradient(to bottom, #1b0b04, #311507);
+      border-bottom-color: rgba(243, 112, 33, 0.34);
+    }
+    body.theme-hermes .flip-unit {
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 28px rgba(243, 112, 33, 0.25);
+    }
+    body.theme-hermes .num {
+      color: #ff8232;
+      text-shadow: 0 0 14px rgba(243, 112, 33, 0.68);
+    }
+    body.theme-hermes .progress-fill {
+      background: #f37021;
+      background: -webkit-linear-gradient(left, #e05a10, #ff9950);
+      background: linear-gradient(to right, #e05a10, #ff9950);
+      box-shadow: 0 0 14px rgba(243, 112, 33, 0.85);
+    }
+    body.theme-hermes .date-line,
+    body.theme-hermes .date-box,
+    body.theme-hermes .date-ymd,
+    body.theme-hermes .date-week {
+      color: #ffaa6b;
+    }
+    body.theme-hermes .task-head { color: #ff9c54; }
+    body.theme-hermes .task-row {
+      background: rgba(46, 20, 7, 0.92);
+      border-color: rgba(243, 112, 33, 0.38);
+      color: #fff1e6;
+    }
+    body.theme-hermes .task-fill { background: #f37021; }
+
+    /* Tiffany Blue (蒂芙尼蓝 Pantone 1837) */
+    body.theme-tiffany { background: #031111; }
+    body.theme-tiffany .weather-pill,
+    body.theme-tiffany .weather-hero,
+    body.theme-tiffany .status-pill {
+      color: #9bf0e9;
+      border-color: rgba(129, 216, 208, 0.45);
+      background: rgba(8, 42, 40, 0.58);
+    }
+    body.theme-tiffany .colon-dot {
+      background: #81d8d0;
+      box-shadow: 0 0 14px rgba(129, 216, 208, 0.85);
+    }
+    body.theme-tiffany .half-top {
+      background: #092625;
+      background: -webkit-linear-gradient(top, #0e3432, #071d1c);
+      background: linear-gradient(to bottom, #0e3432, #071d1c);
+      border-top-color: rgba(129, 216, 208, 0.48);
+    }
+    body.theme-tiffany .half-bottom {
+      background: #061c1b;
+      background: -webkit-linear-gradient(top, #051615, #0c2c2b);
+      background: linear-gradient(to bottom, #051615, #0c2c2b);
+      border-bottom-color: rgba(129, 216, 208, 0.32);
+    }
+    body.theme-tiffany .flip-unit {
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 28px rgba(129, 216, 208, 0.22);
+    }
+    body.theme-tiffany .num {
+      color: #8ce8e0;
+      text-shadow: 0 0 14px rgba(10, 186, 181, 0.65);
+    }
+    body.theme-tiffany .progress-fill {
+      background: #81d8d0;
+      background: -webkit-linear-gradient(left, #0abab5, #a3f0e8);
+      background: linear-gradient(to right, #0abab5, #a3f0e8);
+      box-shadow: 0 0 14px rgba(129, 216, 208, 0.85);
+    }
+    body.theme-tiffany .date-line,
+    body.theme-tiffany .date-box,
+    body.theme-tiffany .date-ymd,
+    body.theme-tiffany .date-week {
+      color: #a6f2eb;
+    }
+    body.theme-tiffany .task-head { color: #9bf0e9; }
+    body.theme-tiffany .task-row {
+      background: rgba(8, 36, 35, 0.92);
+      border-color: rgba(129, 216, 208, 0.36);
+      color: #e6fffd;
+    }
+    body.theme-tiffany .task-fill { background: #81d8d0; }
+
+  </style>
+</head>
+
+<body class="theme-cyber">
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="top-bar">
+    <div class="weather-pill" id="weatherPill"></div>
+    <div class="status-pill" id="statusPill">CLOCK · 24H</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="clock-row">
+      <div class="flip-unit" id="unitH">
+        <div class="ampm-tag" id="ampmTag">AM</div>
+        <div class="half half-top">
+          <div class="num" id="hTop">00</div>
+        </div>
+        <div class="half half-bottom">
+          <div class="num" id="hBot">00</div>
+        </div>
+        <div class="half half-top flip-top">
+          <div class="num" id="hFlipTop">00</div>
+        </div>
+        <div class="half half-bottom flip-bottom">
+          <div class="num" id="hFlipBot">00</div>
+        </div>
+        <div class="split-line"></div>
+        <div class="hinge-l"></div>
+        <div class="hinge-r"></div>
+      </div>
+
+      <div class="colon" id="colon1">
+        <div class="colon-dot"></div>
+        <div class="colon-dot"></div>
+      </div>
+
+      <div class="flip-unit" id="unitM">
+        <div class="half half-top">
+          <div class="num" id="mTop">00</div>
+        </div>
+        <div class="half half-bottom">
+          <div class="num" id="mBot">00</div>
+        </div>
+        <div class="half half-top flip-top">
+          <div class="num" id="mFlipTop">00</div>
+        </div>
+        <div class="half half-bottom flip-bottom">
+          <div class="num" id="mFlipBot">00</div>
+        </div>
+        <div class="split-line"></div>
+        <div class="hinge-l"></div>
+        <div class="hinge-r"></div>
+      </div>
+
+      <div class="colon" id="colon2">
+        <div class="colon-dot"></div>
+        <div class="colon-dot"></div>
+      </div>
+
+      <div class="flip-unit" id="unitS">
+        <div class="half half-top">
+          <div class="num" id="sTop">00</div>
+        </div>
+        <div class="half half-bottom">
+          <div class="num" id="sBot">00</div>
+        </div>
+        <div class="half half-top flip-top">
+          <div class="num" id="sFlipTop">00</div>
+        </div>
+        <div class="half half-bottom flip-bottom">
+          <div class="num" id="sFlipBot">00</div>
+        </div>
+        <div class="split-line"></div>
+        <div class="hinge-l"></div>
+        <div class="hinge-r"></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="date-line" id="dateLine"></div>
+  </div>
+
+  <div class="task-board" id="taskBoard">
+    <div class="task-head">今日计划 / 进行中</div>
+    <div id="taskList"></div>
+  </div>
+  <div class="dock" id="dock">
+    <button class="btn" id="btnTheme" type="button">主题: 苹果彩虹</button>
+    <button class="btn" id="btnBg" type="button">背景: 流星雨</button>
+    <div class="sep"></div>
+    <button class="btn" id="btnSec" type="button">秒卡: 开</button>
+    <button class="btn" id="btn24" type="button">24H</button>
+    <div class="sep"></div>
+    <button class="btn" id="btnPomo" type="button">番茄钟 25m</button>
+    <div class="sep"></div>
+    <button class="btn" id="btnBoard" type="button">看板</button>
+  </div>
+
+  <script>
+    (function () {
+      var themes = [
+        { cls: "theme-rainbow",   name: "苹果彩虹", defaultBg: "aurora",   starColor: "rgba(255,255,255,0.45)", meteorColors: ["#ff5e57","#ff9f43","#ffd32a","#34c759","#00d2d3","#54a0ff","#c56cf0"] },
+        { cls: "theme-watchpink", name: "活动玫粉", defaultBg: "spring",   starColor: "rgba(255,110,165,0.5)",  meteorColors: ["#ff2d75","#ff6ba3","#ffb3d1"] },
+        { cls: "theme-hermes",    name: "爱马仕橙", defaultBg: "autumn",   starColor: "rgba(255,160,90,0.5)",   meteorColors: ["#f37021","#ff9c54","#ffd5b0"] },
+        { cls: "theme-tiffany",   name: "蒂芙尼蓝", defaultBg: "snow",     starColor: "rgba(145,235,228,0.5)",  meteorColors: ["#0abab5","#81d8d0","#c9faf5"] },
+        { cls: "theme-midnight",  name: "午夜深空", defaultBg: "meteor",   starColor: "rgba(180,210,255,0.42)", meteorColors: ["#7db3ff","#c8e0ff","#ffffff"] },
+        { cls: "theme-starlight", name: "星光钛金", defaultBg: "stars",    starColor: "rgba(245,225,185,0.42)", meteorColors: ["#f5deb3","#ffeac2","#ffffff"] },
+        { cls: "theme-purple",    name: "暗夜深紫", defaultBg: "summer",   starColor: "rgba(210,165,255,0.42)", meteorColors: ["#c88cff","#e5c6ff","#ffffff"] },
+        { cls: "theme-cyber",     name: "赛博霓虹", defaultBg: "pure",     starColor: "rgba(0,240,255,0.42)",   meteorColors: ["#00f0ff","#70f8ff","#ffffff"] },
+        { cls: "theme-nixie",     name: "复古辉光", defaultBg: "campfire", starColor: "rgba(255,150,60,0.42)",  meteorColors: ["#ff9f43","#ffc57a","#fff0d4"] },
+        { cls: "theme-matrix",    name: "黑客矩阵", defaultBg: "matrix",   starColor: "rgba(57,255,115,0.42)",  meteorColors: ["#39ff73","#98ffb4","#ffffff"] }
+      ];
+      var themeIdx = 0;
+      var showSec = true;
+      var is24h = true;
+      var pomoActive = false;
+      var pomoTotal = 25 * 60;
+      var pomoRemain = pomoTotal;
+      var pomoLastTick = 0;
+
+      var weeks = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+      function byId(id) { return document.getElementById(id); }
+      function pad(n) { return n < 10 ? "0" + n : "" + n; }
+      function fmtDigits(v) { var s = String(v); return s.length === 2 ? '<span class="d0">' + s.charAt(0) + '</span><span class="d1">' + s.charAt(1) + '</span>' : s; }
+
+      // Create flip controller for a card unit
+      function makeUnit(unitId, prefix) {
+        var el = byId(unitId);
+        var topEl = byId(prefix + "Top");
+        var botEl = byId(prefix + "Bot");
+        var fTop = byId(prefix + "FlipTop");
+        var fBot = byId(prefix + "FlipBot");
+        var current = "";
+        var timer = null;
+
+        return {
+          set: function (val) {
+            if (val === current) return;
+            if (current === "") {
+              topEl.innerHTML = fmtDigits(val);
+              botEl.innerHTML = fmtDigits(val);
+              fTop.innerHTML = fmtDigits(val);
+              fBot.innerHTML = fmtDigits(val);
+              current = val;
+              return;
+            }
+            var oldVal = current;
+            current = val;
+
+            if (timer) {
+              clearTimeout(timer);
+              timer = null;
+            }
+
+            // Static top shows NEW value; static bottom shows OLD value
+            // Flipping top shows OLD value; flipping bottom shows NEW value
+            topEl.innerHTML = fmtDigits(val);
+            botEl.innerHTML = fmtDigits(oldVal);
+            fTop.innerHTML = fmtDigits(oldVal);
+            fBot.innerHTML = fmtDigits(val);
+
+            el.className = "flip-unit";
+            void el.offsetWidth;
+            el.className = "flip-unit flipping";
+
+            timer = setTimeout(function () {
+              botEl.innerHTML = fmtDigits(val);
+              fTop.innerHTML = fmtDigits(val);
+              el.className = "flip-unit";
+              timer = null;
+            }, 500);
+          },
+          reset: function () {
+            current = "";
+          }
+        };
+      }
+
+      var uH = makeUnit("unitH", "h");
+      var uM = makeUnit("unitM", "m");
+      var uS = makeUnit("unitS", "s");
+
+      var elAmpm = byId("ampmTag");
+      var elDate = byId("dateLine");
+      var elPill = byId("statusPill");
+      var elWeather = byId("weatherPill");
+      var elProg = byId("progressFill");
+      var colon1 = byId("colon1");
+      var colon2 = byId("colon2");
+      var dock = byId("dock");
+      var btnTheme = byId("btnTheme");
+      var btnBg = byId("btnBg");
+      var btnSec = byId("btnSec");
+      var btn24 = byId("btn24");
+      var btnPomo = byId("btnPomo");
+
+      var bgModes = [
+        { key: "aurora",   name: "极光波" },
+        { key: "spring",   name: "春·樱花" },
+        { key: "autumn",   name: "秋·枫叶" },
+        { key: "snow",     name: "冬·大雪" },
+        { key: "meteor",   name: "流星雨" },
+        { key: "stars",    name: "闪星星" },
+        { key: "summer",   name: "夏·萤火" },
+        { key: "pure",     name: "纯黑极简" },
+        { key: "campfire", name: "篝火夜" },
+        { key: "matrix",   name: "矩阵雨" }
+      ];
+      function findBgIndex(key) {
+        for (var bi = 0; bi < bgModes.length; bi++) {
+          if (bgModes[bi].key === key) return bi;
+        }
+        return 0;
+      }
+
+      var bgIdx = 0;
+      try {
+        var savedBg = localStorage.getItem("flip_bg_idx");
+        if (savedBg !== null && !isNaN(parseInt(savedBg, 10))) {
+          bgIdx = parseInt(savedBg, 10) % bgModes.length;
+        }
+      } catch (e) { }
+
+      var fixedCity = "我的城市";
+
+      function renderWeather(d) {
+        if (!d || !d.ok) return;
+        var range = (d.tmin !== null && d.tmax !== null) ? (" · " + d.tmin + "°~" + d.tmax + "°") : "";
+        elWeather.innerHTML = d.city + " " + d.icon + " " + d.desc + " " + d.temp + "°C" + range + " · 湿度" + d.humidity + "%";
+        elWeather.style.display = "block";
+        try { localStorage.setItem("flip_weather_dl", JSON.stringify(d)); } catch (e) { }
+      }
+
+      function loadWeather() {
+        try {
+          var cached = localStorage.getItem("flip_weather_dl");
+          if (cached) renderWeather(JSON.parse(cached));
+        } catch (e) { }
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "/api/weather?city=" + encodeURIComponent(fixedCity), true);
+        xhr.timeout = 8000;
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+              var d = JSON.parse(xhr.responseText);
+              renderWeather(d);
+            } catch (e) { }
+          }
+        };
+        try { xhr.send(); } catch (e) { }
+      }
+
+      var dockTimer = null;
+      function showDockTemp() {
+        dock.className = "dock";
+        if (dockTimer) clearTimeout(dockTimer);
+        dockTimer = setTimeout(function () {
+          dock.className = "dock hidden";
+        }, 5500);
+      }
+
+      var boardOn = false;
+      try {
+        var savedTheme = localStorage.getItem("flip_theme_idx");
+        if (savedTheme !== null && !isNaN(parseInt(savedTheme, 10))) {
+          themeIdx = parseInt(savedTheme, 10) % themes.length;
+        }
+      } catch (e) { }
+
+      function applyBodyClasses() {
+        var cls = themes[themeIdx].cls;
+        if (!showSec && !pomoActive) {
+          cls += " hide-sec";
+        }
+        if (boardOn) {
+          cls += " board-on";
+        }
+        document.body.className = cls;
+        btnTheme.innerHTML = "主题: " + themes[themeIdx].name;
+        btnBg.innerHTML = "背景: " + bgModes[bgIdx].name;
+        btnSec.innerHTML = showSec ? "秒卡: 开" : "秒卡: 关";
+        btn24.innerHTML = is24h ? "24H" : "12H";
+        btnPomo.innerHTML = pomoActive ? "退出番茄钟" : "番茄钟 25m";
+        btnPomo.className = pomoActive ? "btn active" : "btn";
+        try { localStorage.setItem("flip_theme_idx", String(themeIdx)); } catch (e) { }
+      }
+
+      function getChinaNow() {
+        var d = new Date();
+        // Convert any local timezone to UTC+8 (Beijing Time)
+        return new Date(d.getTime() + (d.getTimezoneOffset() + 480) * 60000);
+      }
+
+      function tick() {
+        var now = getChinaNow();
+        var secPulse = (now.getSeconds() % 2 === 1);
+        colon1.className = secPulse ? "colon dim" : "colon";
+        colon2.className = secPulse ? "colon dim" : "colon";
+
+        if (pomoActive) {
+          var nowMs = now.getTime();
+          if (pomoLastTick === 0) pomoLastTick = nowMs;
+          var diff = Math.floor((nowMs - pomoLastTick) / 1000);
+          if (diff >= 1) {
+            pomoRemain -= diff;
+            pomoLastTick += diff * 1000;
+            if (pomoRemain <= 0) {
+              pomoRemain = 0;
+            }
+          }
+          var ph = Math.floor(pomoRemain / 3600);
+          var pm = Math.floor((pomoRemain % 3600) / 60);
+          var ps = pomoRemain % 60;
+          uH.set(pad(ph));
+          uM.set(pad(pm));
+          uS.set(pad(ps));
+          elAmpm.style.display = "none";
+          var pct = ((pomoTotal - pomoRemain) / pomoTotal) * 100;
+          elProg.style.width = pct.toFixed(1) + "%";
+          elPill.innerHTML = pomoRemain === 0 ? "FOCUS COMPLETE · 专注完成" : "POMODORO · 专注倒计时";
+          elDate.innerHTML = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 · " + weeks[now.getDay()];
+          return;
+        }
+
+        var h = now.getHours();
+        var m = now.getMinutes();
+        var s = now.getSeconds();
+
+        var dispH = h;
+        if (!is24h) {
+          elAmpm.style.display = "block";
+          elAmpm.innerHTML = h >= 12 ? "PM" : "AM";
+          dispH = h % 12;
+          if (dispH === 0) dispH = 12;
+        } else {
+          elAmpm.style.display = "none";
+        }
+
+        uH.set(pad(dispH));
+        uM.set(pad(m));
+        uS.set(pad(s));
+
+        elProg.style.width = ((s / 59) * 100).toFixed(1) + "%";
+        elPill.innerHTML = themes[themeIdx].name + " · " + (is24h ? "24H" : "12H");
+        elDate.innerHTML = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 · " + weeks[now.getDay()];
+      }
+
+      // Controls
+      byId("stage").onclick = function () {
+        if (dock.className.indexOf("hidden") !== -1) {
+          showDockTemp();
+        } else {
+          dock.className = "dock hidden";
+        }
+      };
+
+      btnTheme.onclick = function (e) {
+        e.stopPropagation();
+        themeIdx = (themeIdx + 1) % themes.length;
+        bgIdx = findBgIndex(themes[themeIdx].defaultBg);
+        try { localStorage.setItem("flip_bg_idx", String(bgIdx)); } catch (err) { }
+        applyBodyClasses();
+        tick();
+        showDockTemp();
+      };
+
+      btnBg.onclick = function (e) {
+        e.stopPropagation();
+        bgIdx = (bgIdx + 1) % bgModes.length;
+        try { localStorage.setItem("flip_bg_idx", String(bgIdx)); } catch (err) { }
+        applyBodyClasses();
+        showDockTemp();
+      };
+
+      btnSec.onclick = function (e) {
+        e.stopPropagation();
+        showSec = !showSec;
+        applyBodyClasses();
+        showDockTemp();
+      };
+
+      btn24.onclick = function (e) {
+        e.stopPropagation();
+        is24h = !is24h;
+        uH.reset();
+        applyBodyClasses();
+        tick();
+        showDockTemp();
+      };
+
+      btnPomo.onclick = function (e) {
+        e.stopPropagation();
+        pomoActive = !pomoActive;
+        if (pomoActive) {
+          pomoRemain = pomoTotal;
+          pomoLastTick = new Date().getTime();
+        }
+        uH.reset(); uM.reset(); uS.reset();
+        applyBodyClasses();
+        tick();
+        showDockTemp();
+      };
+
+      // Multi-mode Background Canvas: Meteor Shower / Aurora / Snow / Pure
+      var canvas = byId("bgCanvas");
+      var ctx = canvas.getContext("2d");
+      var stars = [];
+      var meteors = [];
+      var flakes = [];
+      var auroraPhase = 0;
+      var cw = 0, ch = 0;
+
+      function resizeCanvas() {
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      for (var i = 0; i < 38; i++) {
+        stars.push({
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          r: Math.random() * 1.6 + 0.5,
+          a: Math.random() * 0.6 + 0.25,
+          da: (Math.random() - 0.5) * 0.03,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35
+        });
+      }
+
+      for (var f = 0; f < 28; f++) {
+        flakes.push({
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          size: 20 + Math.random() * 22,
+          vy: 0.55 + Math.random() * 1.15,
+          vx: (Math.random() - 0.5) * 0.55,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.025,
+          a: 0.35 + Math.random() * 0.55
+        });
+      }
+
+      
+      
+      var rainCols = 24;
+      var rainDrops = [];
+      var rainChars = "0123456789ABCDEF<>/{}[]*+-";
+      for (var rc = 0; rc < rainCols; rc++) {
+        rainDrops.push({
+          y: Math.random() * ch,
+          vy: 2.5 + Math.random() * 4.0,
+          len: 6 + Math.floor(Math.random() * 10)
+        });
+      }
+
+      var embers = [];
+      for (var em = 0; em < 46; em++) {
+        embers.push({
+          x: Math.random() * cw,
+          y: ch - Math.random() * ch * 0.7,
+          r: 1.5 + Math.random() * 3.2,
+          vy: 0.9 + Math.random() * 2.2,
+          vx: (Math.random() - 0.5) * 1.1,
+          life: Math.random(),
+          decay: 0.008 + Math.random() * 0.012
+        });
+      }
+
+      function spawnMeteor() {
+        var palette = themes[themeIdx].meteorColors || ["#ffffff"];
+        var col = palette[Math.floor(Math.random() * palette.length)];
+        var startX = Math.random() * cw * 1.25;
+        var startY = Math.random() * ch * 0.45 - ch * 0.1;
+        var speed = 7 + Math.random() * 7;
+        return {
+          x: startX,
+          y: startY,
+          vx: -speed * 0.92,
+          vy: speed * 0.52,
+          len: 75 + Math.random() * 95,
+          life: 1.0,
+          decay: 0.016 + Math.random() * 0.014,
+          color: col,
+          w: 1.4 + Math.random() * 1.4
+        };
+      }
+
+      for (var m = 0; m < 4; m++) {
+        meteors.push(spawnMeteor());
+      }
+
+      function drawBg() {
+        ctx.clearRect(0, 0, cw, ch);
+        var mode = bgModes[bgIdx].key;
+
+        if (mode === "pure") {
+          setTimeout(drawBg, 250);
+          return;
+        }
+
+        if (mode === "meteor") {
+          ctx.fillStyle = themes[themeIdx].starColor;
+          for (var i = 0; i < stars.length; i++) {
+            var s = stars[i];
+            s.a += s.da;
+            if (s.a > 0.85 || s.a < 0.15) s.da = -s.da;
+            ctx.globalAlpha = s.a;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2, false);
+            ctx.fill();
+          }
+
+          for (var j = 0; j < meteors.length; j++) {
+            var mt = meteors[j];
+            mt.x += mt.vx;
+            mt.y += mt.vy;
+            mt.life -= mt.decay;
+
+            if (mt.life <= 0 || mt.x < -150 || mt.y > ch + 150) {
+              if (Math.random() < 0.08) {
+                meteors[j] = spawnMeteor();
+              }
+              continue;
+            }
+
+            var tailX = mt.x - mt.vx * (mt.len / 10);
+            var tailY = mt.y - mt.vy * (mt.len / 10);
+            var grad = ctx.createLinearGradient(mt.x, mt.y, tailX, tailY);
+            grad.addColorStop(0, mt.color);
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+
+            ctx.globalAlpha = mt.life;
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = mt.w;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(mt.x, mt.y);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(mt.x, mt.y, mt.w * 0.9, 0, Math.PI * 2, false);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "stars") {
+          ctx.fillStyle = themes[themeIdx].starColor;
+          for (var si = 0; si < stars.length; si++) {
+            var st = stars[si];
+            st.x += st.vx;
+            st.y += st.vy;
+            st.a += st.da * 1.4;
+            if (st.a > 0.92 || st.a < 0.12) st.da = -st.da;
+            if (st.x < 0) st.x = cw;
+            if (st.x > cw) st.x = 0;
+            if (st.y < 0) st.y = ch;
+            if (st.y > ch) st.y = 0;
+            ctx.globalAlpha = st.a;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r * 1.25, 0, Math.PI * 2, false);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "aurora") {
+          auroraPhase += 0.022;
+          var pal = themes[themeIdx].meteorColors || ["#00f0ff", "#54a0ff", "#b833ff"];
+
+          // Subtle background stars behind aurora
+          ctx.fillStyle = themes[themeIdx].starColor;
+          for (var ai = 0; ai < stars.length; ai++) {
+            var ast = stars[ai];
+            ctx.globalAlpha = ast.a * 0.6;
+            ctx.beginPath();
+            ctx.arc(ast.x, ast.y, ast.r, 0, Math.PI * 2, false);
+            ctx.fill();
+          }
+
+          // Large sweeping full-screen aurora curtains with additive glow
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          var steps = 16;
+          for (var band = 0; band < 3; band++) {
+            var baseY = ch * (0.28 + band * 0.22);
+            var amp = ch * (0.11 + band * 0.03);
+            var ribbonH = ch * 0.48;
+            var c1 = pal[band % pal.length];
+            var c2 = pal[(band + 1) % pal.length];
+
+            var grad = ctx.createLinearGradient(0, baseY - ribbonH * 0.5, cw, baseY + ribbonH * 0.6);
+            grad.addColorStop(0, "rgba(0,0,0,0)");
+            grad.addColorStop(0.25, c1);
+            grad.addColorStop(0.65, c2);
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+
+            ctx.beginPath();
+            for (var s = 0; s <= steps; s++) {
+              var px = (cw / steps) * s;
+              var py = baseY + Math.sin(s * 0.45 + auroraPhase * (1 + band * 0.25) + band * 2.1) * amp
+                             + Math.cos(s * 0.22 - auroraPhase * 0.7 + band) * (amp * 0.45);
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            for (var s2 = steps; s2 >= 0; s2--) {
+              var px2 = (cw / steps) * s2;
+              var py2 = baseY + ribbonH * 0.55 + Math.sin(s2 * 0.38 + auroraPhase * (0.85 + band * 0.2) + band * 1.4) * (amp * 0.7);
+              ctx.lineTo(px2, py2);
+            }
+            ctx.closePath();
+            ctx.globalAlpha = 0.28 + band * 0.06;
+            ctx.fillStyle = grad;
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.globalAlpha = 1;
+        } else if (mode === "campfire") {
+          auroraPhase += 0.09;
+          var flicker = 0.88 + 0.12 * Math.sin(auroraPhase * 2.3) + 0.06 * Math.cos(auroraPhase * 4.7);
+
+          // 1. Warm ambient hearth glow filling the night background
+          var ambG = ctx.createRadialGradient(cw * 0.5, ch * 0.96, ch * 0.05, cw * 0.5, ch * 0.88, Math.max(cw, ch) * 0.88);
+          ambG.addColorStop(0, "rgba(255, 115, 20, " + (0.58 * flicker).toFixed(2) + ")");
+          ambG.addColorStop(0.38, "rgba(195, 45, 5, " + (0.34 * flicker).toFixed(2) + ")");
+          ambG.addColorStop(0.72, "rgba(75, 14, 4, 0.16)");
+          ambG.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = ambG;
+          ctx.fillRect(0, 0, cw, ch);
+
+          // 2. Large layered roaring Tesla-style campfire flames (bottom 60% of screen)
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          var flameCols = [
+            { r: 235, g: 48,  b: 5,   scaleH: 0.58, scaleW: 0.44, alpha: 0.22 },
+            { r: 255, g: 115, b: 12,  scaleH: 0.46, scaleW: 0.35, alpha: 0.25 },
+            { r: 255, g: 195, b: 45,  scaleH: 0.32, scaleW: 0.24, alpha: 0.26 },
+            { r: 255, g: 235, b: 155, scaleH: 0.20, scaleW: 0.14, alpha: 0.22 }
+          ];
+          var tongues = 9;
+          for (var l = 0; l < flameCols.length; l++) {
+            var fc = flameCols[l];
+            for (var t = 0; t < tongues; t++) {
+              var spread = (t / (tongues - 1) - 0.5) * 2; // -1 .. 1
+              var centerWeight = 1.0 - Math.abs(spread) * 0.52;
+              var baseX = cw * (0.5 + spread * fc.scaleW);
+              var baseY = ch * 1.02;
+              var sway = Math.sin(auroraPhase * (1.2 + l * 0.35) + t * 1.45) * (cw * 0.045)
+                       + Math.cos(auroraPhase * 2.1 + t * 2.3) * (cw * 0.02);
+              var fh = ch * fc.scaleH * centerWeight * (0.86 + 0.18 * Math.sin(auroraPhase * 1.9 + t * 2.1 + l));
+              var fw = cw * (0.11 - l * 0.015) * (0.85 + 0.2 * centerWeight);
+
+              var tipX = baseX + sway;
+              var tipY = baseY - fh;
+              var fg = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+              fg.addColorStop(0, "rgba(" + fc.r + "," + fc.g + "," + fc.b + "," + fc.alpha + ")");
+              fg.addColorStop(0.55, "rgba(" + fc.r + "," + Math.min(255, fc.g + 35) + "," + fc.b + "," + (fc.alpha * 0.65).toFixed(2) + ")");
+              fg.addColorStop(1, "rgba(" + fc.r + "," + fc.g + ",0,0)");
+
+              ctx.fillStyle = fg;
+              ctx.beginPath();
+              ctx.moveTo(baseX - fw, baseY);
+              ctx.quadraticCurveTo(baseX - fw * 0.85 + sway * 0.4, baseY - fh * 0.5, tipX, tipY);
+              ctx.quadraticCurveTo(baseX + fw * 0.85 + sway * 0.4, baseY - fh * 0.5, baseX + fw, baseY);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+
+          // 3. Crossed dark charred logs + glowing ember bed at bottom
+          ctx.save();
+          ctx.globalAlpha = 0.52;
+          ctx.fillStyle = "#1a0904";
+          ctx.strokeStyle = "rgba(255, 110, 20, 0.55)";
+          ctx.lineWidth = 2;
+          // Left-to-right log
+          ctx.translate(cw * 0.5, ch * 0.95);
+          ctx.rotate(-0.14);
+          ctx.fillRect(-cw * 0.28, -ch * 0.032, cw * 0.56, ch * 0.064);
+          ctx.strokeRect(-cw * 0.28, -ch * 0.032, cw * 0.56, ch * 0.064);
+          ctx.rotate(0.28);
+          ctx.fillRect(-cw * 0.26, -ch * 0.03, cw * 0.52, ch * 0.06);
+          ctx.strokeRect(-cw * 0.26, -ch * 0.03, cw * 0.52, ch * 0.06);
+          ctx.restore();
+
+          // 4. Rising glowing sparks / embers
+          for (var e = 0; e < embers.length; e++) {
+            var eb = embers[e];
+            eb.y -= eb.vy;
+            eb.x += eb.vx + Math.sin(auroraPhase + e * 1.1) * 0.7;
+            eb.life -= eb.decay;
+            if (eb.life <= 0 || eb.y < -20) {
+              eb.x = cw * (0.5 + (Math.random() - 0.5) * 0.65);
+              eb.y = ch * (0.88 + Math.random() * 0.14);
+              eb.vy = 1.0 + Math.random() * 2.4;
+              eb.vx = (Math.random() - 0.5) * 1.2;
+              eb.life = 0.7 + Math.random() * 0.3;
+              eb.r = 1.5 + Math.random() * 3.2;
+            }
+            ctx.globalAlpha = eb.life;
+            ctx.fillStyle = eb.life > 0.5 ? "#ffe066" : "#ff6b1a";
+            ctx.beginPath();
+            ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2, false);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "matrix") {
+          var mPal = themes[themeIdx].meteorColors || ["#39ff73"];
+          var mCol = mPal[0];
+          var colW = cw / rainCols;
+          ctx.font = "16px Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          for (var ri = 0; ri < rainCols; ri++) {
+            var rd = rainDrops[ri];
+            rd.y += rd.vy;
+            if (rd.y - rd.len * 18 > ch) {
+              rd.y = -Math.random() * 120;
+              rd.vy = 2.5 + Math.random() * 4.0;
+            }
+            var rx = colW * (ri + 0.5);
+            for (var rj = 0; rj < rd.len; rj++) {
+              var ry = rd.y - rj * 18;
+              if (ry < -20 || ry > ch + 20) continue;
+              var chIdx = Math.abs(Math.floor(ry * 0.13 + ri * 7)) % rainChars.length;
+              ctx.globalAlpha = Math.max(0.06, (1 - rj / rd.len) * 0.65);
+              ctx.fillStyle = (rj === 0) ? "#e8fff0" : mCol;
+              ctx.fillText(rainChars.charAt(chIdx), rx, ry);
+            }
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "spring") {
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (var sp = 0; sp < flakes.length; sp++) {
+            var petal = flakes[sp];
+            petal.y += petal.vy * 0.9;
+            petal.x += petal.vx * 1.6 + Math.sin(petal.y * 0.018 + sp) * 0.9;
+            petal.rot += petal.vrot * 1.4;
+            if (petal.y > ch + 45) { petal.y = -45; petal.x = Math.random() * cw; }
+            if (petal.x < -45) petal.x = cw + 45;
+            if (petal.x > cw + 45) petal.x = -45;
+            ctx.save();
+            ctx.translate(petal.x, petal.y);
+            ctx.rotate(petal.rot);
+            ctx.globalAlpha = Math.min(1, petal.a + 0.25);
+            ctx.font = Math.round(petal.size * 1.05) + "px -apple-system, sans-serif";
+            ctx.fillText("\uD83C\uDF38", 0, 0);
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "summer") {
+          auroraPhase += 0.06;
+          for (var su = 0; su < flakes.length; su++) {
+            var bug = flakes[su];
+            bug.x += Math.sin(auroraPhase * 0.5 + su * 1.7) * 1.2 + bug.vx;
+            bug.y += Math.cos(auroraPhase * 0.4 + su * 1.3) * 0.9 - 0.15;
+            if (bug.y < -30) bug.y = ch + 30;
+            if (bug.y > ch + 30) bug.y = -30;
+            if (bug.x < -30) bug.x = cw + 30;
+            if (bug.x > cw + 30) bug.x = -30;
+            var glow = 0.35 + 0.65 * Math.abs(Math.sin(auroraPhase + su * 0.9));
+            var rad = bug.size * 0.95;
+            var g = ctx.createRadialGradient(bug.x, bug.y, 1, bug.x, bug.y, rad);
+            g.addColorStop(0, "rgba(235, 255, 130, 1)");
+            g.addColorStop(0.35, "rgba(155, 255, 70, 0.65)");
+            g.addColorStop(1, "rgba(40, 180, 0, 0)");
+            ctx.globalAlpha = glow;
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(bug.x, bug.y, rad, 0, Math.PI * 2, false);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(bug.x, bug.y, 2.6, 0, Math.PI * 2, false);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "autumn") {
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (var au = 0; au < flakes.length; au++) {
+            var leaf = flakes[au];
+            leaf.y += leaf.vy * 1.05;
+            leaf.x += leaf.vx * 1.8 + Math.sin(leaf.y * 0.014 + au) * 1.1;
+            leaf.rot += leaf.vrot * 1.6;
+            if (leaf.y > ch + 45) { leaf.y = -45; leaf.x = Math.random() * cw; }
+            if (leaf.x < -45) leaf.x = cw + 45;
+            if (leaf.x > cw + 45) leaf.x = -45;
+            ctx.save();
+            ctx.translate(leaf.x, leaf.y);
+            ctx.rotate(leaf.rot);
+            ctx.globalAlpha = Math.min(1, leaf.a + 0.28);
+            ctx.font = Math.round(leaf.size * 1.1) + "px -apple-system, sans-serif";
+            ctx.fillText((au % 3 === 0) ? "\uD83C\uDF42" : "\uD83C\uDF41", 0, 0);
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "snow") {
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (var k = 0; k < flakes.length; k++) {
+            var fl = flakes[k];
+            fl.y += fl.vy;
+            fl.x += fl.vx + Math.sin(fl.y * 0.015 + k) * 0.45;
+            fl.rot += fl.vrot;
+            if (fl.y > ch + 40) {
+              fl.y = -40;
+              fl.x = Math.random() * cw;
+            }
+            if (fl.x < -40) fl.x = cw + 40;
+            if (fl.x > cw + 40) fl.x = -40;
+            ctx.save();
+            ctx.translate(fl.x, fl.y);
+            ctx.rotate(fl.rot);
+            ctx.globalAlpha = fl.a;
+            ctx.font = Math.round(fl.size) + "px -apple-system, sans-serif";
+            ctx.fillText("\u2744\uFE0F", 0, 0);
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        setTimeout(drawBg, 40);
+      }
+
+      applyBodyClasses();
+      tick();
+      loadWeather();
+      setInterval(tick, 250);
+      setInterval(loadWeather, 1800000);
+      showDockTemp();
+      drawBg();
+
+      function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+      function renderTasks(tasks) {
+        var html = "", i, t;
+        for (i = 0; i < tasks.length; i++) {
+          t = tasks[i];
+          html += '<div class="task-row' + (t.done ? ' task-done' : '') + '" data-id="' + t.id + '"><div class="task-check">' + (t.done ? '\u2713' : '') + '</div><div class="task-title">' + esc(t.title) + '<div class="task-bar"><div class="task-fill" style="width:' + (t.done ? 100 : (t.progress || 0)) + '%"></div></div></div><div class="task-pri">' + esc(t.pri || '') + '</div></div>';
+        }
+        byId("taskList").innerHTML = html || '<div class="task-row">暂无任务</div>';
+        var rows = byId("taskList").getElementsByClassName("task-row");
+        for (i = 0; i < rows.length; i++) { (function (r) { r.onclick = function () { toggleTask(r.getAttribute("data-id")); }; })(rows[i]); }
+      }
+      function loadTasks() {
+        var x = new XMLHttpRequest(); x.open("GET", "/api/tasks", true);
+        x.onreadystatechange = function () { if (x.readyState === 4 && x.status === 200) { try { renderTasks(JSON.parse(x.responseText).tasks || []); } catch (e) { } } };
+        x.send();
+      }
+      function toggleTask(id) {
+        var x = new XMLHttpRequest(); x.open("POST", "/api/tasks", true);
+        x.setRequestHeader("Content-Type", "application/json");
+        x.onreadystatechange = function () { if (x.readyState === 4 && x.status === 200) { try { renderTasks(JSON.parse(x.responseText).tasks || []); } catch (e) { } } };
+        x.send(JSON.stringify({ action: "toggle", id: parseInt(id, 10) }));
+      }
+      byId("btnBoard").onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        boardOn = !boardOn;
+        applyBodyClasses();
+        byId("btnBoard").innerHTML = boardOn ? "纯净时钟" : "看板";
+        if (boardOn) { loadTasks(); }
+        showDockTemp();
+      };
+      loadTasks(); setInterval(loadTasks, 30000);
+    })();
+  </script>
+</body>
+
+</html>

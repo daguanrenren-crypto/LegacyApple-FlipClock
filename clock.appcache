@@ -1,0 +1,11 @@
+CACHE MANIFEST
+# v4.0.0-final
+CACHE:
+index.html
+5c.html
+/
+
+NETWORK:
+/api/weather
+/api/tasks
+*
