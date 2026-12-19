@@ -1,5 +1,7 @@
 # LegacyApple-FlipClock v4.0（老苹果设备复活计划）
 
+![iPad 4 实拍：复古辉光主题 + 篝火夜背景](cover.jpg)
+
 让吃灰的 **iPad 2/3/4、iPad mini 1/2、iPhone 4S/5/5C/5S/6（iOS 9 / iOS 10 等 32 位老设备）** 零越狱、零 App 侧装、永不过期，一键变身：
 - **桌面 3D 机械翻页数字时钟**（支持真 3D 翻页、番茄钟、强制北京时间）
 - **挂墙电子天气瓶**（iPhone 5C 专属竖/横屏适配，自动拉取免费 Open-Meteo 实时天气）
