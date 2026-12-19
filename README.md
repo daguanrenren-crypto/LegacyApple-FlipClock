@@ -9,6 +9,18 @@
 - **挂墙电子天气瓶**（iPhone 5C 专属竖/横屏适配，自动拉取免费 Open-Meteo 实时天气）
 - **每日计划 / 任务看板**（支持在 iPad 上直接轻点打勾同步）
 
+## English
+
+Turn a dusty iPad 2/3/4, iPad mini 1/2, or iPhone 4S/5/5C/5S/6 (iOS 9/10, 32-bit) into a desk 3D flip clock, wall weather display, and daily task board. No jailbreak, no sideloading, never expires: just open it in Safari and Add to Home Screen.
+
+- Live demo: https://daguanrenren-crypto.github.io/LegacyApple-FlipClock/ (5C version: /5c.html)
+- 10 themes x 10 animated backgrounds, mix and match
+- Zero-dependency Python 3 server (Mac/Windows/Linux/Raspberry Pi/NAS)
+- Free weather via Open-Meteo, no API key
+- Includes AI_GUIDE.md: feed the whole folder to any AI for safe customization on legacy iOS
+
+Download the zip from Releases, edit your city in config.json, run `python3 clock_server.py`, then open your computer's LAN IP:8766 in Safari on the old device. LAN only, do not expose the port to the internet.
+
 ---
 
 ## 核心特性
