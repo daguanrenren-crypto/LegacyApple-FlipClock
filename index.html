@@ -1404,12 +1404,13 @@
   </div>
 
   <div class="task-board" id="taskBoard">
-    <div class="task-head">今日计划 / 进行中</div>
+    <div class="task-head" style="display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;"><span>今日计划 / 进行中</span><button id="btnAddTask" type="button" style="border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:inherit;border-radius:14px;padding:6px 14px;font-size:18px;font-weight:700;cursor:pointer;">+ 新增</button></div>
     <div id="taskList"></div>
   </div>
   <div class="dock" id="dock">
     <button class="btn" id="btnTheme" type="button">主题: 苹果彩虹</button>
     <button class="btn" id="btnBg" type="button">背景: 流星雨</button>
+    <button class="btn" id="btnSound" type="button">音效: 关</button>
     <div class="sep"></div>
     <button class="btn" id="btnSec" type="button">秒卡: 开</button>
     <button class="btn" id="btn24" type="button">24H</button>
@@ -1545,35 +1546,88 @@
         }
       } catch (e) { }
 
-      var fixedCity = "我的城市";
+      
+      var WMO_MAP = {
+        0:["晴","☀"],1:["晴间多云","🌤"],2:["多云","⛅"],3:["阴","☁"],
+        45:["雾","🌫"],48:["冻雾","🌫"],51:["毛毛雨","🌦"],53:["小雨","🌦"],55:["中雨","🌧"],
+        61:["小雨","🌧"],63:["中雨","🌧"],65:["大雨","🌧"],71:["小雪","❄"],73:["中雪","❄"],75:["大雪","❄"],
+        80:["阵雨","🌦"],81:["强阵雨","🌧"],82:["暴雨","⛈"],95:["雷阵雨","⛈"]
+      };
+      function getQueryParam(k, defVal) {
+        var q = window.location.search || "";
+        var m = new RegExp("[?&]" + k + "=([^&]+)").exec(q);
+        return m ? decodeURIComponent(m[1]) : defVal;
+      }
+      var fallbackCity = getQueryParam("city", "北京");
+      var fallbackLat = getQueryParam("lat", "39.9042");
+      var fallbackLon = getQueryParam("lon", "116.4074");
+
+      function loadWeatherDirect() {
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(fallbackLat)
+                + "&longitude=" + encodeURIComponent(fallbackLon)
+                + "&current=temperature_2m,relative_humidity_2m,weather_code"
+                + "&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=1";
+        var x = new XMLHttpRequest();
+        x.open("GET", url, true);
+        x.timeout = 8000;
+        x.onreadystatechange = function () {
+          if (x.readyState === 4 && x.status === 200) {
+            try {
+              var raw = JSON.parse(x.responseText);
+              if (raw && raw.current) {
+                var c = raw.current, dy = raw.daily || {};
+                var wm = WMO_MAP[parseInt(c.weather_code, 10)] || ["多云", "⛅"];
+                renderWeather({
+                  ok: true,
+                  city: fallbackCity,
+                  temp: Math.round(Number(c.temperature_2m)),
+                  humidity: Math.round(Number(c.relative_humidity_2m)),
+                  desc: wm[0],
+                  icon: wm[1],
+                  tmin: (dy.temperature_2m_min && dy.temperature_2m_min.length) ? Math.round(Number(dy.temperature_2m_min[0])) : null,
+                  tmax: (dy.temperature_2m_max && dy.temperature_2m_max.length) ? Math.round(Number(dy.temperature_2m_max[0])) : null
+                });
+              }
+            } catch (e) { }
+          }
+        };
+        try { x.send(); } catch (e) { }
+      }
 
       function renderWeather(d) {
         if (!d || !d.ok) return;
         var range = (d.tmin !== null && d.tmax !== null) ? (" · " + d.tmin + "°~" + d.tmax + "°") : "";
         elWeather.innerHTML = d.city + " " + d.icon + " " + d.desc + " " + d.temp + "°C" + range + " · 湿度" + d.humidity + "%";
         elWeather.style.display = "block";
-        try { localStorage.setItem("flip_weather_dl", JSON.stringify(d)); } catch (e) { }
+        try { localStorage.setItem("flip_weather_cache", JSON.stringify(d)); } catch (e) { }
       }
 
       function loadWeather() {
         try {
-          var cached = localStorage.getItem("flip_weather_dl");
+          var cached = localStorage.getItem("flip_weather_cache");
           if (cached) renderWeather(JSON.parse(cached));
         } catch (e) { }
-
+        var isStaticHost = (window.location.hostname.indexOf("github.io") !== -1 || window.location.protocol === "file:");
+        if (isStaticHost) { loadWeatherDirect(); return; }
         var xhr = new XMLHttpRequest();
-        xhr.open("GET", "/api/weather?city=" + encodeURIComponent(fixedCity), true);
-        xhr.timeout = 8000;
+        xhr.open("GET", "/api/weather", true);
+        xhr.timeout = 3500;
         xhr.onreadystatechange = function () {
-          if (xhr.readyState === 4 && xhr.status === 200) {
-            try {
-              var d = JSON.parse(xhr.responseText);
-              renderWeather(d);
-            } catch (e) { }
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              try {
+                var d = JSON.parse(xhr.responseText);
+                if (d && d.ok) { renderWeather(d); return; }
+              } catch (e) { }
+            }
+            loadWeatherDirect();
           }
         };
-        try { xhr.send(); } catch (e) { }
+        xhr.ontimeout = function () { loadWeatherDirect(); };
+        xhr.onerror = function () { loadWeatherDirect(); };
+        try { xhr.send(); } catch (e) { loadWeatherDirect(); }
       }
+
 
       var dockTimer = null;
       function showDockTemp() {
@@ -2161,38 +2215,253 @@
       showDockTemp();
       drawBg();
 
-      function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
-      function renderTasks(tasks) {
-        var html = "", i, t;
-        for (i = 0; i < tasks.length; i++) {
-          t = tasks[i];
-          html += '<div class="task-row' + (t.done ? ' task-done' : '') + '" data-id="' + t.id + '"><div class="task-check">' + (t.done ? '\u2713' : '') + '</div><div class="task-title">' + esc(t.title) + '<div class="task-bar"><div class="task-fill" style="width:' + (t.done ? 100 : (t.progress || 0)) + '%"></div></div></div><div class="task-pri">' + esc(t.pri || '') + '</div></div>';
+      
+      var useLocalTasks = (window.location.hostname.indexOf("github.io") !== -1 || window.location.protocol === "file:");
+      var defaultLocalTasks = [
+        { id: 1, title: "阅读 30 分钟", pri: "高", done: false, progress: 40 },
+        { id: 2, title: "户外散步 / 运动 30 分钟", pri: "中", done: false, progress: 0 },
+        { id: 3, title: "整理明日工作与生活计划", pri: "中", done: true, progress: 100 }
+      ];
+      function getLocalTasks() {
+        try {
+          var raw = localStorage.getItem("flip_local_tasks");
+          if (raw) {
+            var arr = JSON.parse(raw);
+            if (arr && arr.length !== undefined) return arr;
+          }
+        } catch (e) { }
+        return defaultLocalTasks.slice(0);
+      }
+      function saveLocalTasks(arr) {
+        try { localStorage.setItem("flip_local_tasks", JSON.stringify(arr)); } catch (e) { }
+      }
+      function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+      function renderTasks(tasks){
+        var html="",i,t;
+        for(i=0;i<tasks.length;i++){t=tasks[i];
+          html+='<div class="task-row'+(t.done?' task-done':'')+'" data-id="'+t.id+'"><div class="task-check">'+(t.done?'✓':'')+'</div><div class="task-title">'+esc(t.title)+'<div class="task-bar"><div class="task-fill" style="width:'+(t.done?100:(t.progress||0))+'%"></div></div></div><div class="task-pri">'+esc(t.pri||'')+'</div></div>';}
+        byId("taskList").innerHTML=html||'<div class="task-row">暂无任务，点右上角 + 新增</div>';
+        var rows=byId("taskList").getElementsByClassName("task-row");
+        for(i=0;i<rows.length;i++){(function(r){r.onclick=function(){var did=r.getAttribute("data-id"); if(did) toggleTask(did);};})(rows[i]);}
+      }
+      function loadTasks(){
+        if (useLocalTasks) { renderTasks(getLocalTasks()); return; }
+        var x=new XMLHttpRequest();x.open("GET","/api/tasks",true);x.timeout=3500;
+        x.onreadystatechange=function(){
+          if(x.readyState===4){
+            if(x.status===200){try{renderTasks(JSON.parse(x.responseText).tasks||[]);return;}catch(e){}}
+            useLocalTasks=true;renderTasks(getLocalTasks());
+          }
+        };
+        x.ontimeout=function(){useLocalTasks=true;renderTasks(getLocalTasks());};
+        x.onerror=function(){useLocalTasks=true;renderTasks(getLocalTasks());};
+        try{x.send();}catch(e){useLocalTasks=true;renderTasks(getLocalTasks());}
+      }
+      function toggleTask(id){
+        var nid=parseInt(id,10);
+        if (useLocalTasks) {
+          var arr=getLocalTasks();
+          for(var i=0;i<arr.length;i++){if(arr[i].id===nid){arr[i].done=!arr[i].done;}}
+          saveLocalTasks(arr);renderTasks(arr);return;
         }
-        byId("taskList").innerHTML = html || '<div class="task-row">暂无任务</div>';
-        var rows = byId("taskList").getElementsByClassName("task-row");
-        for (i = 0; i < rows.length; i++) { (function (r) { r.onclick = function () { toggleTask(r.getAttribute("data-id")); }; })(rows[i]); }
+        var x=new XMLHttpRequest();x.open("POST","/api/tasks",true);
+        x.setRequestHeader("Content-Type","application/json");
+        x.onreadystatechange=function(){if(x.readyState===4&&x.status===200){try{renderTasks(JSON.parse(x.responseText).tasks||[]);}catch(e){}}};
+        x.send(JSON.stringify({action:"toggle",id:nid}));
       }
-      function loadTasks() {
-        var x = new XMLHttpRequest(); x.open("GET", "/api/tasks", true);
-        x.onreadystatechange = function () { if (x.readyState === 4 && x.status === 200) { try { renderTasks(JSON.parse(x.responseText).tasks || []); } catch (e) { } } };
-        x.send();
+      function addTaskPrompt(){
+        var title=window.prompt("输入新任务内容：");
+        if(!title) return;
+        title=String(title).replace(/^\s+|\s+$/g,"");
+        if(!title) return;
+        if(useLocalTasks){
+          var arr=getLocalTasks();
+          arr.unshift({id:new Date().getTime(),title:title.slice(0,60),pri:"中",done:false,progress:0});
+          saveLocalTasks(arr);renderTasks(arr);return;
+        }
+        var x=new XMLHttpRequest();x.open("POST","/api/tasks",true);
+        x.setRequestHeader("Content-Type","application/json");
+        x.onreadystatechange=function(){if(x.readyState===4&&x.status===200){try{renderTasks(JSON.parse(x.responseText).tasks||[]);}catch(e){}}};
+        x.send(JSON.stringify({action:"add",title:title,pri:"中"}));
       }
-      function toggleTask(id) {
-        var x = new XMLHttpRequest(); x.open("POST", "/api/tasks", true);
-        x.setRequestHeader("Content-Type", "application/json");
-        x.onreadystatechange = function () { if (x.readyState === 4 && x.status === 200) { try { renderTasks(JSON.parse(x.responseText).tasks || []); } catch (e) { } } };
-        x.send(JSON.stringify({ action: "toggle", id: parseInt(id, 10) }));
-      }
-      byId("btnBoard").onclick = function (e) {
-        if (e && e.stopPropagation) e.stopPropagation();
-        boardOn = !boardOn;
+      var btnAddTask=byId("btnAddTask");
+      if(btnAddTask){btnAddTask.onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation();addTaskPrompt();};}
+      byId("btnBoard").onclick=function(e){
+        if(e&&e.stopPropagation)e.stopPropagation();
+        boardOn=!boardOn;
         applyBodyClasses();
-        byId("btnBoard").innerHTML = boardOn ? "纯净时钟" : "看板";
-        if (boardOn) { loadTasks(); }
+        byId("btnBoard").innerHTML=boardOn?"纯净时钟":"看板";
+        if(boardOn){loadTasks();}
         showDockTemp();
       };
-      loadTasks(); setInterval(loadTasks, 30000);
-    })();
+      loadTasks();setInterval(loadTasks,30000);
+
+          // === Web Audio Procedural Ambient Sound Engine (iOS 10 webkitAudioContext compatible, 100% offline) ===
+      var soundModes = [
+        { key: "off",   name: "关" },
+        { key: "fire",  name: "壁炉火" },
+        { key: "rain",  name: "淅沥雨" },
+        { key: "ocean", name: "海浪声" },
+        { key: "wind",  name: "冬夜风" }
+      ];
+      var soundIdx = 0;
+      var audioCtx = null;
+      var activeNodes = [];
+      var crackleTimer = null;
+      var btnSound = byId("btnSound");
+
+      function stopAmbientSound() {
+        if (crackleTimer) { clearTimeout(crackleTimer); crackleTimer = null; }
+        for (var i = 0; i < activeNodes.length; i++) {
+          try { if (activeNodes[i].stop) activeNodes[i].stop(); } catch (e) {}
+          try { if (activeNodes[i].disconnect) activeNodes[i].disconnect(); } catch (e) {}
+        }
+        activeNodes = [];
+      }
+
+      function createNoiseBuffer(ctx, type) {
+        var sr = ctx.sampleRate || 44100;
+        var len = sr * 3;
+        var buf = ctx.createBuffer(1, len, sr);
+        var out = buf.getChannelData(0);
+        if (type === "brown") {
+          var last = 0;
+          for (var i = 0; i < len; i++) {
+            var w = Math.random() * 2 - 1;
+            out[i] = (last + 0.025 * w) / 1.025;
+            last = out[i];
+            out[i] *= 3.2;
+          }
+        } else {
+          // Pink noise (Paul Kellet-filter)
+          var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+          for (var j = 0; j < len; j++) {
+            var wh = Math.random() * 2 - 1;
+            b0 = 0.99886*b0 + wh*0.0555179;
+            b1 = 0.99332*b1 + wh*0.0750759;
+            b2 = 0.96900*b2 + wh*0.1538520;
+            b3 = 0.86650*b3 + wh*0.3104856;
+            b4 = 0.55000*b4 + wh*0.5329522;
+            b5 = -0.7616*b5 - wh*0.0168980;
+            out[j] = (b0+b1+b2+b3+b4+b5+b6 + wh*0.5362) * 0.11;
+            b6 = wh * 0.115926;
+          }
+        }
+        return buf;
+      }
+
+      function scheduleCrackle() {
+        if (!audioCtx || soundModes[soundIdx].key !== "fire") return;
+        try {
+          var sr = audioCtx.sampleRate || 44100;
+          var len = Math.floor(sr * (0.012 + Math.random() * 0.025));
+          var buf = audioCtx.createBuffer(1, len, sr);
+          var d = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) {
+            var env = Math.pow(1 - i / len, 2.2);
+            d[i] = (Math.random() * 2 - 1) * env;
+          }
+          var src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          var hp = audioCtx.createBiquadFilter();
+          hp.type = "bandpass";
+          hp.frequency.value = 1800 + Math.random() * 3200;
+          hp.Q.value = 1.4;
+          var g = audioCtx.createGain();
+          g.gain.value = 0.12 + Math.random() * 0.24;
+          src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+          src.start(0);
+        } catch (e) {}
+        crackleTimer = setTimeout(scheduleCrackle, 140 + Math.random() * 750);
+      }
+
+      function startAmbientSound(modeKey) {
+        stopAmbientSound();
+        if (modeKey === "off") return;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended" && audioCtx.resume) {
+          try { audioCtx.resume(); } catch (e) {}
+        }
+
+        var src = audioCtx.createBufferSource();
+        src.loop = true;
+
+        if (modeKey === "fire") {
+          src.buffer = createNoiseBuffer(audioCtx, "brown");
+          var lp = audioCtx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 260;
+          var gain = audioCtx.createGain();
+          gain.gain.value = 0.55;
+          src.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
+          src.start(0);
+          activeNodes.push(src, lp, gain);
+          scheduleCrackle();
+        } else if (modeKey === "rain") {
+          src.buffer = createNoiseBuffer(audioCtx, "pink");
+          var bp = audioCtx.createBiquadFilter();
+          bp.type = "lowpass";
+          bp.frequency.value = 2200;
+          var gainR = audioCtx.createGain();
+          gainR.gain.value = 0.34;
+          src.connect(bp); bp.connect(gainR); gainR.connect(audioCtx.destination);
+          src.start(0);
+          activeNodes.push(src, bp, gainR);
+        } else if (modeKey === "ocean") {
+          src.buffer = createNoiseBuffer(audioCtx, "pink");
+          var lpO = audioCtx.createBiquadFilter();
+          lpO.type = "lowpass";
+          lpO.frequency.value = 420;
+          var gainO = audioCtx.createGain();
+          gainO.gain.value = 0.26;
+          var lfo = audioCtx.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.value = 0.13; // ~7.7s wave cycle
+          var lfoGain = audioCtx.createGain();
+          lfoGain.gain.value = 0.18;
+          lfo.connect(lfoGain);
+          lfoGain.connect(gainO.gain);
+          src.connect(lpO); lpO.connect(gainO); gainO.connect(audioCtx.destination);
+          src.start(0);
+          lfo.start(0);
+          activeNodes.push(src, lpO, gainO, lfo, lfoGain);
+        } else if (modeKey === "wind") {
+          src.buffer = createNoiseBuffer(audioCtx, "pink");
+          var bpW = audioCtx.createBiquadFilter();
+          bpW.type = "bandpass";
+          bpW.frequency.value = 340;
+          bpW.Q.value = 2.8;
+          var gainW = audioCtx.createGain();
+          gainW.gain.value = 0.35;
+          var lfoW = audioCtx.createOscillator();
+          lfoW.type = "sine";
+          lfoW.frequency.value = 0.11;
+          var lfoWG = audioCtx.createGain();
+          lfoWG.gain.value = 160;
+          lfoW.connect(lfoWG);
+          lfoWG.connect(bpW.frequency);
+          src.connect(bpW); bpW.connect(gainW); gainW.connect(audioCtx.destination);
+          src.start(0);
+          lfoW.start(0);
+          activeNodes.push(src, bpW, gainW, lfoW, lfoWG);
+        }
+      }
+
+      if (btnSound) {
+        btnSound.onclick = function (e) {
+          if (e && e.stopPropagation) e.stopPropagation();
+          soundIdx = (soundIdx + 1) % soundModes.length;
+          btnSound.innerHTML = "音效: " + soundModes[soundIdx].name;
+          btnSound.className = (soundIdx === 0) ? "btn" : "btn active";
+          startAmbientSound(soundModes[soundIdx].key);
+          showDockTemp();
+        };
+      }
+
+    
+})();
   </script>
 </body>
 

@@ -77,7 +77,7 @@
    - Flex 布局同时写 `-webkit-flex` 和 `flex`，**不要依赖 `gap`、`aspect-ratio`、`backdrop-filter`**；
    - 主题卡片渐变必须同时写纯色兜底 + `-webkit-linear-gradient` + 标准 `linear-gradient`。
 6. **每次修改 `index.html` 或 `5c.html` 后，必须递增 `clock.appcache` 版本号**：
-   - 例如 `# v4.0.0-final` → `# v4.0.1`，并提醒用户在老设备 Safari 里**连续刷新两次**（第一次后台拉取新缓存，第二次生效）。若新增后端 API，必须加入 `clock.appcache` 的 `NETWORK:` 段。
+   - 例如 `# v4.2.0-final` → `# v4.2.1`，并提醒用户在老设备 Safari 里**连续刷新两次**（第一次后台拉取新缓存，第二次生效）。若新增后端 API，必须加入 `clock.appcache` 的 `NETWORK:` 段。
 7. **老设备性能红线**：
    - iPad 4 / iPhone 5C 为 2012–2013 年 32 位双核芯片，Canvas 动画请控制在 `20~25fps`（`setTimeout(..., 40~45)`）、粒子数 ≤ 50，避免高耗电与发热卡顿。
 
@@ -88,3 +88,16 @@
 - **“帮我把天气改成 XX 市/区”**：直接修改 `config.json` 中的 `city`、`latitude`、`longitude`，重启 `clock_server.py` 即可。
 - **“帮我加一套新主题”**：在 CSS 中新增 `body.theme-xxx` 规则（记得同时覆盖 `.weather-pill`、`.half-top`、`.half-bottom`、`.num`、`.progress-fill`、`.date-line`、`.task-row`），并在 `themes` 数组中追加一项，最后递增 `clock.appcache`。
 - **“帮我把我的日程/待办接进去”**：保持 `tasks.json` 的 JSON 结构或扩展 `clock_server.py` 的 `/api/tasks` 接口即可，前端每 30 秒自动轮询刷新。
+
+---
+
+## 6. v4.2 双模自动兜底机制说明
+- 前端检测当前若托管在 `github.io` / `file://`，或 `/api/weather`、`/api/tasks` 超时（3.5s）/ 返回非 200：
+  - **天气**：自动降级通过 `XMLHttpRequest` 直连 Open-Meteo（支持 `?city=...&lat=...&lon=...` URL 参数覆盖默认城市）；
+  - **任务看板**：自动降级读写 `localStorage["flip_local_tasks"]`，看板标题栏内置 `+ 新增` 按钮。
+- 本地运行 `clock_server.py` 时行为不变，优先走本地 HTTP 接口。
+
+---
+
+## 7. v4.2 离线白噪音引擎说明
+- 内置纯 ES5 Web Audio 合成引擎（`window.AudioContext || window.webkitAudioContext`），通过用户点击 `btnSound` 解锁音频上下文，零外部音频资源依赖。
