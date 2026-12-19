@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老iPad看片入口</title>
+<style>
+body{margin:0;background:#111;color:#fff;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+h1{font-size:34px;text-align:center;margin:26px 0 6px}
+p.sub{text-align:center;color:#aaa;font-size:17px;margin:0 0 20px}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px 30px}
+.tile{display:block;float:left;width:47%;margin:1.2%;padding:34px 0;text-align:center;text-decoration:none;color:#fff;border-radius:18px;font-size:30px;font-weight:700}
+.tile small{display:block;font-size:16px;font-weight:400;color:rgba(255,255,255,.85);margin-top:8px}
+.yt{background:#c00}.bili{background:#fb7299}.cctv{background:#0057b8}.tx{background:#1a9e54}
+.iqy{background:#00be06}.mgtv{background:#f60}.yk{background:#2692ff}.xg{background:#e33}
+.clear{clear:both}
+.search{margin:22px 1.2% 0;background:#222;border-radius:18px;padding:20px;text-align:center}
+.search input{width:62%;font-size:22px;padding:12px;border-radius:10px;border:0}
+.search button{font-size:22px;padding:12px 20px;border-radius:10px;border:0;background:#c00;color:#fff;margin-left:8px}
+.search button.b{background:#fb7299}
+.note{color:#888;font-size:15px;text-align:center;margin-top:20px;line-height:1.7}
+</style>
+</head>
+<body>
+<h1>看片入口</h1>
+<p class="sub">点大按钮直接看 · YouTube需开代理</p>
+<div class="wrap">
+<a class="tile yt" href="https://www.youtube.com">YouTube<small>已实测能播</small></a>
+<a class="tile bili" href="https://www.bilibili.com">哔哩哔哩<small>B站网页版</small></a>
+<a class="tile cctv" href="https://tv.cctv.com/live/">央视直播<small>CCTV各频道</small></a>
+<a class="tile tx" href="https://v.qq.com">腾讯视频<small>网页版试试</small></a>
+<a class="tile iqy" href="https://www.iqiyi.com">爱奇艺<small>网页版试试</small></a>
+<a class="tile mgtv" href="https://www.mgtv.com">芒果TV<small>网页版试试</small></a>
+<a class="tile yk" href="https://www.youku.com">优酷<small>网页版试试</small></a>
+<a class="tile xg" href="https://www.ixigua.com">西瓜视频<small>网页版试试</small></a>
+<div class="clear"></div>
+<div class="search">
+<input id="q" type="text" placeholder="输入想看的片名">
+<button onclick="go('yt')">油管搜</button>
+<button class="b" onclick="go('bili')">B站搜</button>
+</div>
+<p class="note">哪个打不开或播不了就退回来换下一个，老机器挑食正常。<br>把本页添加到主屏幕，以后点图标直达。</p>
+</div>
+<script>
+function go(w){
+  var q=document.getElementById('q').value;
+  if(!q){alert('先输入片名');return;}
+  if(w==='yt'){location.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q);}
+  else{location.href='https://search.bilibili.com/all?keyword='+encodeURIComponent(q);}
+}
+</script>
+</body>
+</html>
