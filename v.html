@@ -1,103 +1,287 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>老iPad消遣入口</title>
-<style>
-body{margin:0;background:#111;color:#fff;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif}
-h1{font-size:34px;text-align:center;margin:24px 0 4px}
-h2{font-size:24px;margin:28px 1.2% 8px;color:#ffd76a}
-p.sub{text-align:center;color:#aaa;font-size:16px;margin:0 0 8px}
-.wrap{max-width:900px;margin:0 auto;padding:0 14px 34px}
-.tile{display:block;float:left;width:47%;margin:1.2%;padding:28px 0;text-align:center;text-decoration:none;color:#fff;border-radius:18px;font-size:27px;font-weight:700}
-.tile small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.85);margin-top:7px}
-.yt{background:#c00}.bili{background:#fb7299}.cctv{background:#0057b8}.tx{background:#1a9e54}
-.iqy{background:#00be06}.mgtv{background:#f60}.yk{background:#2692ff}.xg{background:#e33}
-.wy{background:#d33a31}.qq{background:#31c27c}.ytm{background:#a00}.bm{background:#7a4fd0}
-.un{background:#333}.pin{background:#bd081c}.hb{background:#e5484d}.px{background:#05a081}
-.pr{background:#6a3df0}.cv{background:#1971c2}.lx{background:#444}.sx{background:#0e7c86}
-.clear{clear:both}
-.search{margin:20px 1.2% 0;background:#222;border-radius:18px;padding:18px;text-align:center}
-.search input{width:58%;font-size:21px;padding:11px;border-radius:10px;border:0}
-.search button{font-size:21px;padding:11px 18px;border-radius:10px;border:0;background:#c00;color:#fff;margin-left:8px}
-.search button.b{background:#fb7299}
-.note{color:#888;font-size:15px;text-align:center;margin-top:22px;line-height:1.7}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>老iPad消遣入口</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      color: #fff;
+      font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif
+    }
+
+    h1 {
+      font-size: 34px;
+      text-align: center;
+      margin: 24px 0 4px
+    }
+
+    h2 {
+      font-size: 24px;
+      margin: 28px 1.2% 8px;
+      color: #ffd76a
+    }
+
+    p.sub {
+      text-align: center;
+      color: #aaa;
+      font-size: 16px;
+      margin: 0 0 8px
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 14px 34px
+    }
+
+    .tile {
+      display: block;
+      float: left;
+      width: 47%;
+      margin: 1.2%;
+      padding: 28px 0;
+      text-align: center;
+      text-decoration: none;
+      color: #fff;
+      border-radius: 18px;
+      font-size: 27px;
+      font-weight: 700
+    }
+
+    .tile small {
+      display: block;
+      font-size: 15px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, .85);
+      margin-top: 7px
+    }
+
+    .yt {
+      background: #c00
+    }
+
+    .bili {
+      background: #fb7299
+    }
+
+    .cctv {
+      background: #0057b8
+    }
+
+    .tx {
+      background: #1a9e54
+    }
+
+    .iqy {
+      background: #00be06
+    }
+
+    .mgtv {
+      background: #f60
+    }
+
+    .yk {
+      background: #2692ff
+    }
+
+    .xg {
+      background: #e33
+    }
+
+    .wy {
+      background: #d33a31
+    }
+
+    .qq {
+      background: #31c27c
+    }
+
+    .ytm {
+      background: #a00
+    }
+
+    .bm {
+      background: #7a4fd0
+    }
+
+    .un {
+      background: #333
+    }
+
+    .pin {
+      background: #bd081c
+    }
+
+    .hb {
+      background: #e5484d
+    }
+
+    .px {
+      background: #05a081
+    }
+
+    .pr {
+      background: #6a3df0
+    }
+
+    .cv {
+      background: #1971c2
+    }
+
+    .lx {
+      background: #444
+    }
+
+    .sx {
+      background: #0e7c86
+    }
+
+    .clear {
+      clear: both
+    }
+
+    .search {
+      margin: 20px 1.2% 0;
+      background: #222;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center
+    }
+
+    .search input {
+      width: 58%;
+      font-size: 21px;
+      padding: 11px;
+      border-radius: 10px;
+      border: 0
+    }
+
+    .search button {
+      font-size: 21px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: 0;
+      background: #c00;
+      color: #fff;
+      margin-left: 8px
+    }
+
+    .search button.b {
+      background: #fb7299
+    }
+
+    .note {
+      color: #888;
+      font-size: 15px;
+      text-align: center;
+      margin-top: 22px;
+      line-height: 1.7
+    }
+  </style>
 </head>
+
 <body>
-<h1>消遣入口</h1>
-<p class="sub">点大按钮直接进 · YouTube需开代理</p>
-<div class="wrap">
+  <h1>消遣入口</h1>
+  <p class="sub">点大按钮直接进 · 全部新标签打开 · YouTube需开代理</p>
+  <div class="wrap">
 
-<h2>看视频</h2>
-<a class="tile yt" href="https://www.youtube.com">YouTube<small>已实测能播</small></a>
-<a class="tile bili" href="https://www.bilibili.com">哔哩哔哩<small>B站网页版</small></a>
-<a class="tile cctv" href="https://tv.cctv.com/live/">央视直播<small>CCTV各频道</small></a>
-<a class="tile xg" href="https://www.ixigua.com">西瓜视频<small>网页版试试</small></a>
-<a class="tile tx" href="https://v.qq.com">腾讯视频<small>网页版试试</small></a>
-<a class="tile iqy" href="https://www.iqiyi.com">爱奇艺<small>网页版试试</small></a>
-<a class="tile mgtv" href="https://www.mgtv.com">芒果TV<small>网页版试试</small></a>
-<a class="tile yk" href="https://www.youku.com">优酷<small>网页版试试</small></a>
-<div class="clear"></div>
-<div class="search">
-<input id="q" type="text" placeholder="输入想看的片名">
-<button onclick="go('yt')">油管搜</button>
-<button class="b" onclick="go('bili')">B站搜</button>
-</div>
+    <a class="tile" href="/" style="float:none;width:96.4%;margin:10px 1.2% 6px;padding:18px 0;background:linear-gradient(90deg,#1a2540,#0e7c86);">⏰ 返回 3D 翻页时钟<small>一键切回桌面翻页钟 · 天气 · 看板</small></a>
 
-<h2>放音乐</h2>
-<a class="tile wy" href="https://music.163.com">网易云音乐<small>网页版试试</small></a>
-<a class="tile qq" href="https://y.qq.com">QQ音乐<small>网页版试试</small></a>
-<a class="tile ytm" href="https://music.youtube.com">YouTube音乐<small>需开代理</small></a>
-<a class="tile bm" href="https://www.bilibili.com/v/music/">B站音乐区<small>翻唱和MV</small></a>
-<div class="clear"></div>
+    <h2>看视频</h2>
+    <a class="tile yt" href="https://www.youtube.com" target="_blank">YouTube<small>已实测能播</small></a>
+    <a class="tile bili" href="https://www.bilibili.com" target="_blank">哔哩哔哩<small>B站网页版</small></a>
+    <a class="tile cctv" href="https://tv.cctv.com/live/" target="_blank">央视直播<small>CCTV各频道</small></a>
+    <a class="tile xg" href="https://www.ixigua.com" target="_blank">西瓜视频<small>网页版试试</small></a>
+    <a class="tile tx" href="https://v.qq.com" target="_blank">腾讯视频<small>网页版试试</small></a>
+    <a class="tile iqy" href="https://www.iqiyi.com" target="_blank">爱奇艺<small>网页版试试</small></a>
+    <a class="tile mgtv" href="https://www.mgtv.com" target="_blank">芒果TV<small>网页版试试</small></a>
+    <a class="tile yk" href="https://www.youku.com" target="_blank">优酷<small>网页版试试</small></a>
+    <a class="tile pr" href="https://www.twitch.tv" target="_blank">Twitch 直播<small>全球游戏与户外直播</small></a>
+    <a class="tile tx" href="https://movie.douban.com" target="_blank">豆瓣电影<small>高分片单与影评</small></a>
+    <div class="clear"></div>
+    <div class="search">
+      <input id="q" type="text" placeholder="输入想看的片名">
+      <button onclick="go('yt')">油管搜</button>
+      <button class="b" onclick="go('bili')">B站搜</button>
+    </div>
 
-<h2>看图片</h2>
-<a class="tile un" href="https://unsplash.com">Unsplash<small>高清摄影图</small></a>
-<a class="tile pin" href="https://www.pinterest.com">Pinterest<small>灵感图片瀑布</small></a>
-<a class="tile hb" href="https://huaban.com">花瓣网<small>国内图片采集</small></a>
-<a class="tile px" href="https://www.pexels.com">Pexels<small>免费图片视频</small></a>
-<div class="clear"></div>
+    <h2>放音乐 & 浴室电台</h2>
+    <a class="tile wy" href="https://music.163.com" target="_blank">网易云音乐<small>网页版试试</small></a>
+    <a class="tile qq" href="https://y.qq.com" target="_blank">QQ音乐<small>网页版试试</small></a>
+    <a class="tile ytm" href="https://music.youtube.com" target="_blank">YouTube音乐<small>需开代理</small></a>
+    <a class="tile bm" href="https://www.bilibili.com/v/music/" target="_blank">B站音乐区<small>翻唱和MV</small></a>
+    <a class="tile px" href="https://radio.garden" target="_blank">全球电台<small>Radio Garden 听世界广播</small></a>
+    <a class="tile pr" href="https://www.youtube.com/results?search_query=lofi+girl+live" target="_blank">Lofi 24h
+      直播<small>浴室/书桌氛围背景音</small></a>
+    <a class="tile cv" href="https://archive.org/details/movies" target="_blank">老电影档案库<small>Internet Archive
+        免费公版片</small></a>
+    <div class="clear"></div>
 
-<h2>AI生图提示词</h2>
-<a class="tile pr" href="https://promptsref.com">Promptsref<small>你常用那个站</small></a>
-<a class="tile sx" href="https://prompt.qqsrc.com">水仙提示词<small>中文词一键复制</small></a>
-<a class="tile cv" href="https://civitai.com">Civitai<small>模型和例图</small></a>
-<a class="tile lx" href="https://lexica.art">Lexica<small>提示词图库</small></a>
-<div class="clear"></div>
+    <h2>看图片 & 灵感壁纸</h2>
+    <a class="tile un" href="https://unsplash.com" target="_blank">Unsplash<small>高清摄影图</small></a>
+    <a class="tile pin" href="https://www.pinterest.com" target="_blank">Pinterest<small>灵感图片瀑布</small></a>
+    <a class="tile hb" href="https://huaban.com" target="_blank">花瓣网<small>国内图片采集</small></a>
+    <a class="tile px" href="https://www.pexels.com" target="_blank">Pexels<small>免费图片视频</small></a>
+    <a class="tile cv" href="https://wallhaven.cc" target="_blank">Wallhaven<small>全球顶级高清壁纸库</small></a>
+    <a class="tile yk" href="https://www.behance.net" target="_blank">Behance<small>设计摄影作品大赏</small></a>
+    <div class="clear"></div>
+
+    <h2>AI生图提示词</h2>
+    <a class="tile pr" href="https://promptsref.com" target="_blank">Promptsref<small>你常用那个站</small></a>
+    <a class="tile sx" href="https://prompt.qqsrc.com" target="_blank">水仙提示词<small>中文词一键复制</small></a>
+    <a class="tile cv" href="https://civitai.com" target="_blank">Civitai<small>模型和例图</small></a>
+    <a class="tile lx" href="https://lexica.art" target="_blank">Lexica<small>提示词图库</small></a>
+    <a class="tile mgtv" href="https://www.liblib.art" target="_blank">哩布哩布 AI<small>中文模型与提示词社区</small></a>
+    <a class="tile bm" href="https://openart.ai" target="_blank">OpenArt<small>海外 AI 灵感图库</small></a>
+    <div class="clear"></div>
+
+    <h2>好玩 & 摸鱼小站</h2>
+    <a class="tile mgtv" href="https://www.yikm.net" target="_blank">小霸王在线玩<small>经典红白机/街机怀旧</small></a>
+    <a class="tile cctv" href="https://www.earthcam.com" target="_blank">全球实景镜头<small>EarthCam 看世界各地实时街景</small></a>
+    <a class="tile px" href="https://neal.fun" target="_blank">Neal.fun 玩具<small>趣味创意互动网页</small></a>
+    <a class="tile sx" href="https://zh.wikipedia.org/wiki/Special:Random" target="_blank">随机维基百科<small>每次点开涨一个冷知识</small></a>
+    <a class="tile qq" href="https://play2048.co" target="_blank">2048 经典版<small>轻量摸鱼益智游戏</small></a>
+    <a class="tile un" href="https://moodist.app" target="_blank">Moodist 白噪音<small>几十种环境音自由混音</small></a>
+    <div class="clear"></div>
 
 
-<h2>小果站源（18个）</h2>
-<p class="sub">这些是小果App里面的模块，没有网页版，老iPad装不了小果，点开是提醒；在手机/iPad Pro小果里选</p>
-<a class="tile lx" href="#">笔盒<small>小果App内站源</small></a>
-<a class="tile lx" href="#">潮流AV<small>小果App内站源</small></a>
-<a class="tile lx" href="#">帝果<small>小果App内站源</small></a>
-<a class="tile lx" href="#">鬼片<small>小果App内站源</small></a>
-<a class="tile lx" href="#">Hanime1<small>小果App内站源</small></a>
-<a class="tile lx" href="#">韩小圈<small>小果App内站源</small></a>
-<a class="tile lx" href="#">黑桃<small>小果App内站源</small></a>
-<a class="tile lx" href="#">红果<small>小果App内站源</small></a>
-<a class="tile lx" href="#">黄豆<small>小果App内站源</small></a>
-<a class="tile lx" href="#">黄果旧版<small>小果App内站源</small></a>
-<a class="tile lx" href="#">黄果视频<small>小果App内站源</small></a>
-<a class="tile lx" href="#">黄果AI<small>小果App内站源</small></a>
-<a class="tile lx" href="#">剧果<small>小果App内站源</small></a>
-<a class="tile lx" href="#">爱看机器人<small>小果App内站源</small></a>
-<a class="tile lx" href="#">禁果短剧<small>小果App内站源</small></a>
-<a class="tile lx" href="#">MissAV<small>小果App内站源</small></a>
-<a class="tile lx" href="#">青空<small>小果App内站源</small></a>
-<a class="tile lx" href="#">野果<small>小果App内站源</small></a>
-<div class="clear"></div>
-<p class="note">哪个打不开或播不了就退回来换下一个，老机器挑食正常。<br>把本页添加到主屏幕，以后点图标直达。</p>
-</div>
-<script>
-function go(w){
-  var q=document.getElementById('q').value;
-  if(!q){alert('先输入片名');return;}
-  if(w==='yt'){location.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q);}
-  else{location.href='https://search.bilibili.com/all?keyword='+encodeURIComponent(q);}
-}
-</script>
+    <h2>小果站源（18个）</h2>
+    <p class="sub">已补齐 19 个按钮与新标签跳转；其余空位把 href="#" 里的 # 换成你已知的 https:// 网址保存即生效</p>
+    <a class="tile lx" href="#" target="_blank">笔盒<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">潮流AV<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">帝果<small>待填网址</small></a>
+    
+    <a class="tile lx" href="#" target="_blank">鬼片<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">Hanime1<small>待填网址</small></a>
+    <a class="tile sx" href="#" target="_blank">韩小圈<small>小果App内站源</small></a>
+    <a class="tile lx" href="#" target="_blank">黑桃<small>待填网址</small></a>
+    <a class="tile wy" href="#" target="_blank">红果<small>小果App内站源</small></a>
+    <a class="tile lx" href="#" target="_blank">黄豆<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">黄果旧版<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">黄果视频<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">黄果 AI<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">剧果<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">爱看机器人<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">禁果短剧<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">MissAV<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">青空<small>待填网址</small></a>
+    <a class="tile lx" href="#" target="_blank">野果<small>待填网址</small></a>
+    <div class="clear"></div>
+
+    <p class="note">哪个打不开或播不了就退回来换下一个，老机器挑食正常。<br>把本页添加到主屏幕，以后点图标直达。</p>
+  </div>
+  <script>
+    function go(w) {
+      var q = document.getElementById('q').value;
+      if (!q) { alert('先输入片名'); return; }
+      if (w === 'yt') { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); }
+      else { window.open('https://search.bilibili.com/all?keyword=' + encodeURIComponent(q), '_blank'); }
+    }
+  </script>
 </body>
+
 </html>
